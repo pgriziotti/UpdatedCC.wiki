@@ -10,13 +10,15 @@ Authors compose a message once (title, image, text, optional buttons), pick an a
 
 The original template (and the community fork it is based on) was built on **.NET Core 3.1 / .NET 6**, the classic (`in-process`) Azure Functions model, deprecated Graph SDK v3 / Bot Builder packages, and SAS-based storage connection strings. Those dependencies are now end-of-life or actively being retired by Azure, which means a vanilla install of the old version is on a clock: it will eventually stop deploying, stop authenticating, or stop being supported outright.
 
-**Version 6.0 is a full modernization pass** that keeps 100% of the original product behavior and UI, while rebuilding the entire technical foundation underneath it so the app keeps working as Azure retires the old stack — and fixes a long list of real bugs discovered along the way (see [What changed in 6.0](What-changed-in-6.0)).
+**Version 6.0 is a full modernization pass** that keeps 100% of the original product behavior and UI, while rebuilding the entire technical foundation underneath it so the app keeps working as Azure retires the old stack — and fixes a long list of real bugs discovered along the way (see [What changed in 6.0](What-changed-in-6.0)). On top of that, 6.0 also ships genuinely new admin-facing capability: **selective feature flags** to disable individual audience-targeting options or the export report per-deployment — see [New features in 6.0](New-features-in-6.0).
 
 ## Start here
 
 * [Solution overview — architecture deep dive](Solution-overview)
 * [Key features](Key-features)
 * [What changed in 6.0](What-changed-in-6.0)
+* [New features in 6.0](New-features-in-6.0)
+* [Configuration reference](Configuration-reference)
 * [Upgrading from an older version](Upgrade-path)
 * [Data stores](Data-stores)
 * [Known limitations](Known-limitations)

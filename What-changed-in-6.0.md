@@ -30,7 +30,7 @@ Moving to the isolated-worker model and newer SDKs silently broke dependency inj
 * A storage-account `SetAccessPolicy` call (present in two different places in the codebase) started hard-failing with `403 AuthorizationPermissionMismatch` on any storage account with `allowBlobPublicAccess=false` (the secure, recommended setting) — even when only requesting `PublicAccessType.None`. This call was redundant (containers are private by default) and was removed both times it was found.
 * `newMessage.tsx` (frontend) was calling a hostname that didn't resolve after the TeamsJS v2 migration.
 * CRA4/Webpack4 frontend build broke under modern Node.js/OpenSSL3 and under a TypeScript 4.9 bump — multiple fixes to get Kudu/CI builds green again (CI=false flag, dependency pinning, OpenSSL3 workaround, invalid XML comment in a `.csproj` blocking MSBuild).
-* Kudu deployment timeouts caused by a `dotnet workload` update check and by `Always-On` drift — documented and fixed in the deploy scripts.
+* Kudu deployment timeouts caused by a `dotnet workload` update check and by `Always-On` drift — documented and fixed in the deploy scripts. **Confirmed again live** while deploying the 6.0 feature-flags release: with `alwaysOn: false`, Kudu's build thread was aborted mid-`npm run build` (`"Thread was being aborted."`) on an otherwise-idle Web App; setting `alwaysOn: true` resolved it on the next sync attempt. See [Configuration reference](Configuration-reference#platform-setting-discovered-during-60-operations-alwayson).
 * Missing `Storage Table Data Contributor` role for the Web App's managed identity.
 
 ## 3. Real product bugs found and fixed (not migration side-effects)
@@ -46,12 +46,16 @@ These were genuine, pre-existing or newly-surfaced functional bugs, confirmed vi
 * The "Manage Groups" dialog ignored Teams dark/high-contrast theme.
 * CSV upload/import edge cases around file encodings carried over and re-verified from the community fork baseline.
 
-## 4. New capability work (feature branch, not yet merged to `main`)
+## 4. New admin-facing capability
+
+* **Selective feature flags** — six new App Settings (`EnableSendToTeams`, `EnableSendToRosters`, `EnableSendToAllUsers`, `EnableSendToGroups`, `EnableSendToCsv`, `EnableExportReport`), all defaulting to `true`, let an administrator disable individual audience-targeting options or the delivery-report export per deployment — enforced both in the authoring UI (the corresponding option is hidden) and server-side (the API rejects it even if called directly). Full detail: [New features in 6.0](New-features-in-6.0).
+
+## 5. New capability work (feature branch, not yet merged to `main`)
 
 * `Manifest/` (Teams app manifest templates + icons) was entirely missing from version control in the forked repo — added as clean, placeholder-only templates so a fresh clone can actually run the packaging step end-to-end, while real compiled manifests (with live bot IDs/hostnames) stay out of git.
 * An experiment to surface the User (notification) bot as a Microsoft 365 Copilot-visible entity (`scopes: ["copilot"]` in the manifest) was built, deployed, and tested live — conclusively found **not sufficient on its own**: Copilot only surfaces apps that declare an invokable capability (a message-extension command, an OpenAPI plugin/action, or a declarative-agent definition), which a pure notification bot does not have. This remains on branch `feature/copilot-agent-scope` pending a decision on whether to build that capability layer as a separate, larger project.
 
-## 5. Deployment pipeline fixes
+## 6. Deployment pipeline fixes
 
 * All ARM/Bicep templates and `deploy.ps1`/`parameters.json` now correctly default to **this fork** (`pgriziotti/UpdatedCC`) instead of the community fork or the original upstream template, so a fresh deploy or Kudu sync pulls the right code.
 * `isUpgrade` is now the default deployment mode: re-running the deployment reuses the existing Author/User/Graph app registrations by name and only rotates their secrets, instead of creating new ones — the designed "upgrade in place" path.
