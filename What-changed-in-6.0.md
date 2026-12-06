@@ -2,6 +2,8 @@
 
 Version 6.0 is a ground-up modernization of the runtime this app depends on, plus every bug uncovered while doing it and while running the app in a real production tenant afterwards. Nothing in the authoring experience, the recipient experience, or the data model changed on purpose — the goal was "same app, modern and supported foundations, fewer bugs," not a redesign.
 
+> ⚠️ **Breaking change: single-tenant requirement.** The biggest structural change in 6.0 is that every Azure AD app registration (Author bot, User bot, Graph app) must now be single-tenant, with matching single-tenant Bot Service resources — see [Single-tenant requirement](Single-tenant-requirement) for the full explanation, impact, and pre-deployment checklist. The rest of this page covers the full technical changelog; this one change gets its own dedicated page because it's the one most likely to affect an existing installation.
+
 ## 1. Runtime & SDK modernization
 
 | Area | Before | Now (6.0) |
@@ -38,6 +40,7 @@ Moving to the isolated-worker model and newer SDKs silently broke dependency inj
 These were genuine, pre-existing or newly-surfaced functional bugs, confirmed via Application Insights/Log Analytics against a live tenant and fixed with regression tests where applicable:
 
 * **Wrong-tenant authentication (`AADSTS700016`)** on single-tenant Azure Bot resources: the Bot Framework adapter wasn't passing an explicit tenant when building credentials, so single-tenant bot registrations failed to authenticate. Found and fixed **twice** — once in the main send-path adapter (`CCBotFrameworkHttpAdapter`), and again in the separate adapter used only by "Preview in this channel" (`CompanyCommunicatorBotAdapter`) — these are two independent adapter classes in this codebase and both needed the identical fix.
+* **`azuredeploywithcert.json` created its Bot Service resources with no `msaAppType`/`msaAppTenantId` at all** (defaulting to the deprecated legacy multitenant mode), while the parallel client-secret template (`azuredeploy.json`) had already been fixed to single-tenant. Found during a documentation audit of every deployment artifact and fixed to match — see [Single-tenant requirement](Single-tenant-requirement) and the [Deployment folder file guide](https://github.com/pgriziotti/UpdatedCC/blob/main/Deployment/README.md).
 * **Deleting a draft notification crashed** with a `NullReferenceException` whenever the draft had an image — a constructor parameter wiring up blob storage access had been accidentally commented out during the .NET 8 migration.
 * **"Export detailed results" got stuck forever** — a redundant blob `SetAccessPolicy` call (see above) silently failed inside the Export Function, and that failure was never routed through the cleanup path, so the export-in-progress flag never cleared and the button stayed permanently disabled.
 * **Scheduled-send crash loop** — a single failing notification in the scheduled-send timer could crash the entire timer process repeatedly instead of just failing that one message.
@@ -73,9 +76,11 @@ This was a legitimate, intentionally-supported pattern on the old multi-tenant-e
 2. **Single-tenant (`AzureADMyOrg`) app registrations only authenticate in the tenant they were created in.** Even when done manually, an app registered in the M365 tenant cannot "straddle" the subscription's tenant the way a multi-tenant app could — it simply doesn't need to, since Graph calls and Bot Framework authentication for this app only ever need to work against the M365 tenant anyway. The constraint only becomes a problem if the two tenant IDs get crossed or confused during setup.
 
 **This does not mean the cross-tenant pattern is unsupported in 6.0** — only that it must go through the **manual ARM deployment path** ([Deployment guide](Deployment-guide)), not `deploy.ps1`:
-* Register the three app registrations directly in the Microsoft 365 tenant's Azure AD, as **single-tenant** (`AzureADMyOrg`), not multitenant as the manual guide's screenshots still show (flagged there).
+* Register the three app registrations directly in the Microsoft 365 tenant's Azure AD, as **single-tenant** (`AzureADMyOrg`) — the manual deployment guide's instructions have been updated to say this directly (not just flagged as a caveat).
 * Deploy `azuredeploy.json`/`azuredeploywithcert.json` directly (via the Azure Portal custom-deployment flow or `az deployment group create`) into the Azure subscription's resource group, passing the already-created app IDs/secrets as plain ARM parameters — the ARM templates accept these as external inputs and never try to create them.
 * Set the `Tenant Id` ARM parameter explicitly to the **Microsoft 365 tenant ID** (it defaults to `subscription().tenantId`, which would be wrong here) — this value flows straight into the Bot Service's `msaAppTenantId`, which is what must match the tenant the app registrations live in.
+
+See [Single-tenant requirement](Single-tenant-requirement) for the consolidated checklist covering both this scenario and the simpler "existing multitenant app registrations" case.
 
 If you have an installation set up this way and want to upgrade it to 6.0, flag it during the assessment step in [Upgrading from an older version](Upgrade-path) — it changes the upgrade mechanics (manual ARM re-deploy instead of `deploy.ps1 -isUpgrade`) but does not block the upgrade.
 

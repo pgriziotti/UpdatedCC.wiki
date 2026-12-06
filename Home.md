@@ -6,6 +6,8 @@ Company Communicator is a custom Teams app that lets corporate communications te
 
 Authors compose a message once (title, image, text, optional buttons), pick an audience (specific Teams, M365/security/distribution groups, or "everyone in the tenant"), preview it as an Adaptive Card, and send. The app then tracks delivery, reads, reactions, and button clicks, and lets authors export a detailed delivery report.
 
+> ⚠️ **Breaking change in 6.0 — single-tenant requirement.** This version requires every Azure AD app registration (Author bot, User bot, Graph app) to be **single-tenant**, and deploys **single-tenant** Azure Bot Service resources to match — Azure Bot Service no longer supports creating multitenant bots. If you're upgrading an older installation, or your app registrations currently show "multitenant"/"any organizational directory", **read [Single-tenant requirement](Single-tenant-requirement) before deploying**. Most installations need zero changes; a few specific setups do.
+
 ## Why this fork exists
 
 The original template (and the community fork it is based on) was built on **.NET Core 3.1 / .NET 6**, the classic (`in-process`) Azure Functions model, deprecated Graph SDK v3 / Bot Builder packages, and SAS-based storage connection strings. Those dependencies are now end-of-life or actively being retired by Azure, which means a vanilla install of the old version is on a clock: it will eventually stop deploying, stop authenticating, or stop being supported outright.
@@ -18,6 +20,7 @@ The original template (and the community fork it is based on) was built on **.NE
 * [Key features](Key-features)
 * [What changed in 6.0](What-changed-in-6.0)
 * [New features in 6.0](New-features-in-6.0)
+* [Single-tenant requirement (breaking change)](Single-tenant-requirement)
 * [Configuration reference](Configuration-reference)
 * [Upgrading from an older version](Upgrade-path)
 * [Data stores](Data-stores)

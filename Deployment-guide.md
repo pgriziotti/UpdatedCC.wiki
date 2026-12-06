@@ -10,7 +10,7 @@
     - [Troubleshooting](#troubleshooting)
 - - -
 
-> ⚠️ **Known inconsistency in this manual guide (not yet corrected below):** the steps below, inherited from the original multi-tenant-era template, tell you to register the Author/User app registrations as **"Accounts in any organizational directory" (multitenant)**. The Bot Service resources in this fork's current ARM/Bicep templates are **single-tenant**, and the credential-building code explicitly expects a single tenant. Registering these apps as multitenant while deploying this fork's templates reproduces a real bug this project found and fixed (`AADSTS700016` wrong-tenant authentication) — the two settings must match. **If you follow this manual path, register the Author and User apps as "Accounts in this organizational directory only" (single tenant), not multitenant as pictured below.** This is one more reason the [PowerShell deployment guide](Deployment-guide-powershell) is the recommended path: `deploy.ps1` always creates these app registrations single-tenant automatically, so this mismatch cannot happen.
+> **This version (6.0) requires single-tenant Azure AD app registrations.** See [Single-tenant requirement](Single-tenant-requirement) for the full explanation and what it means if you're upgrading an older installation. The steps below already reflect this.
 
 # Prerequisites
 The recommendation is to use [Deployment guide using powershell](Deployment-guide-powershell).
@@ -48,14 +48,14 @@ Register three Azure AD application in your tenant's directory: one for author b
 
 1. Click **New registration** to create an Azure AD application.
     - **Name**: Name of your Teams App - if you are following the template for a default deployment, we recommend "Company Communicator User".
-    - **Supported account types**: Select "Accounts in any organizational directory" (*refer image below*).
+    - **Supported account types**: Select **"Accounts in this organizational directory only (Single tenant)"**. This version requires single-tenant app registrations — see [Single-tenant requirement](Single-tenant-requirement) for why. (The screenshot below is from an older, multitenant-era version of this guide and is kept only as a visual reference for where the "Supported account types" selector lives on the page — ignore the option it highlights and pick the single-tenant one instead.)
     - Leave the "Redirect URI" field blank for now.
 
     ![Azure AD app registration page](images/multitenant_app_creation.png)
 
 1. Click **Register** to complete the registration.
 
-1. When the app is registered, you'll be taken to the app's "Overview" page. Copy the **Application (client) ID**; we will need it later. Verify that the "Supported account types" is set to **Multiple organizations**.
+1. When the app is registered, you'll be taken to the app's "Overview" page. Copy the **Application (client) ID**; we will need it later. Verify that the "Supported account types" is set to **My organization only** (single tenant).
 
     ![Azure AD app overview page](images/multitenant_app_overview_1.png)
 
@@ -67,12 +67,12 @@ Register three Azure AD application in your tenant's directory: one for author b
 
 1. Go back to "App registrations", then repeat steps 2-5 to create another Azure AD application for the author bot.
     - **Name**: Name of your Teams App - if you are following the template for a default deployment, we recommend "Company Communicator Author".
-    - **Supported account types**: Select "Accounts in any organizational directory".
+    - **Supported account types**: Select **"Accounts in this organizational directory only (Single tenant)"**.
     - Leave the "Redirect URI" field blank for now.
 
 1. Go back to "App registrations", then repeat steps 2-5 to create another Azure AD application for the Microsoft Graph app.
     - **Name**: Name of your Teams App - if you are following the template for a default deployment, we recommend "Company Communicator App".
-    - **Supported account types**: Select "Accounts in any organizational directory (Any Azure AD directory - Multitenant)".
+    - **Supported account types**: Select **"Accounts in this organizational directory only (Single tenant)"**.
     - Leave the "Redirect URI" field blank for now.
 
 
@@ -141,7 +141,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 
     > **Note:** Make sure that the values are copied as-is, with no extra spaces. The template checks that GUIDs are exactly 36 characters.
 
-    > **Cross-tenant scenario (Azure subscription tenant ≠ Microsoft 365 tenant):** If your Azure subscription lives in a different Azure AD tenant than the Microsoft 365/Teams tenant where you want to install the app, this manual ARM path is the **only** supported option — `deploy.ps1` (the PowerShell script) does not support this scenario (see the box at the top of this page). Do **Step 1 (app registrations)** while signed in to the **Microsoft 365 tenant**'s Azure AD (not the subscription's), as single-tenant (`AzureADMyOrg`) apps — then do **Step 2 (ARM deployment)** while signed in to the **Azure subscription**'s tenant, passing the already-created app IDs/secrets as parameters and setting **`Tenant Id` explicitly to the Microsoft 365 tenant ID**, not left to default to the subscription's tenant. The Bot Service's `msaAppTenantId` is driven by this `Tenant Id` parameter, so getting it right here is what keeps bot authentication working — see [What changed in 6.0 — single-tenant impact](What-changed-in-6.0#appendix-cross-tenant-azure-subscription--m365-installations) for the full explanation of why this is required.
+    > **Cross-tenant scenario (Azure subscription tenant ≠ Microsoft 365 tenant):** If your Azure subscription lives in a different Azure AD tenant than the Microsoft 365/Teams tenant where you want to install the app, this manual ARM path is the **only** supported option — `deploy.ps1` (the PowerShell script) does not support this scenario. Do **Step 1 (app registrations)** while signed in to the **Microsoft 365 tenant**'s Azure AD (not the subscription's), as single-tenant (`AzureADMyOrg`) apps — then do **Step 2 (ARM deployment)** while signed in to the **Azure subscription**'s tenant, passing the already-created app IDs/secrets as parameters and setting **`Tenant Id` explicitly to the Microsoft 365 tenant ID**, not left to default to the subscription's tenant. The Bot Service's `msaAppTenantId` is driven by this `Tenant Id` parameter, so getting it right here is what keeps bot authentication working — see [Single-tenant requirement](Single-tenant-requirement) for the full explanation of why this is required.
 
 1. Update the "Sender UPN List", which is a semicolon-delimited list of users (Authors) who will be allowed to send messages using the Company Communicator.
     * For example, to allow Megan Bowen (meganb@contoso.com) and Adele Vance (adelev@contoso.com) to send messages, set this parameter to `meganb@contoso.com;adelev@contoso.com`.
