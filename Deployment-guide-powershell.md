@@ -113,6 +113,10 @@ To begin, you will need:
     - `storageAccountWebAppRoleNameGuid`: Default value is `edd0cc48-2cf7-490e-99e8-131311e42030`. This **MUST** be the same `id` per app deployment.
     - `storageAccountPrepFuncRoleNameGuid`: Default value is `9332a9e9-93f4-48d9-8121-d279f30a732e`. This **MUST** be the same `id` per app deployment.
     - `storageAccountDataFuncRoleNameGuid`: Default value is `5b67af51-4a98-47e1-9d22-745069f51a13`. This **MUST** be the same `id` per app deployment.
+    - `keyVaultWebAppRoleNameGuid`: Default value is `3b4f6a2b-3b7b-4e36-9c6b-6b7e2f6f5a11`. This **MUST** be the same `id` per app deployment.
+    - `keyVaultPrepFuncRoleNameGuid`: Default value is `7a7d9f0e-6c3a-4a2a-8b3b-2e6a9c4d7b22`. This **MUST** be the same `id` per app deployment.
+    - `keyVaultSendFuncRoleNameGuid`: Default value is `1c2e8b4d-9a5f-4d6e-9b1a-5f3c7e8d2a33`. This **MUST** be the same `id` per app deployment.
+    - `keyVaultDataFuncRoleNameGuid`: Default value is `9e5a3c1f-2d8b-4f7a-b6c4-8a1d5e9f3b44`. This **MUST** be the same `id` per app deployment.
     - `defaultCulture`:  By default the application uses `en-US` locale. You can choose another locale from the list [here](https://github.com/pgriziotti/UpdatedCC/wiki/Localization), if you wish to use the app in different locale.
     - `hostingPlanSku`: The pricing tier for the hosting plan. Defaul value: Standard. You may choose between Basic, Standard and Premium.
     - `hostingPlanSize`: The size of the hosting plan (small - 1, medium - 2, or large - 3). Default value: 2
@@ -124,11 +128,13 @@ To begin, you will need:
     - `appDisplayName` - The app (and bot) display name. Default value:Company Communicator.
     - `appDescription` - The app (and bot) description. Default value: Broadcast messages to multiple teams and people in one go.
     - `appIconUrl` - The link to the icon for the app. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Manifest/color.png](https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Manifest/color.png)
+    - `headerLogoUrl` - The link to the logo shown in the compose tab header. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Source/CompanyCommunicator/ClientApp/src/assets/Images/mslogo.png](https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Source/CompanyCommunicator/ClientApp/src/assets/Images/mslogo.png)
 
     - `companyName` - The display name for the company.
     - `websiteUrl` - The https:// URL to you company's website. This link should take users to your company or product-specific landing page.
     - `privacyUrl` - The https:// URL to the company's privacy policy.
     - `termsOfUseUrl` - The https:// URL to the company's terms of use.
+    - `EnableSendToTeams` / `EnableSendToRosters` / `EnableSendToAllUsers` / `EnableSendToGroups` / `EnableSendToCsv` / `EnableExportReport` **[Optional, new in 6.0]**: Default value is `true` for all six. Set any of them to `false` to disable that specific audience-targeting option or the export-report feature for this deployment — see [New features in 6.0](https://github.com/pgriziotti/UpdatedCC/wiki/New-features-in-6.0) for details. Leaving them at the default `true` matches the behavior of every installation that predates these settings.
 
 ---
 

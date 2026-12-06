@@ -136,8 +136,13 @@ Register three Azure AD application in your tenant's directory: one for author b
     14. **Storage Account Web App Role Name Guid [Optional]**: Default value is `edd0cc48-2cf7-490e-99e8-131311e42030`. This **MUST** be the same `id` per app deployment.
     15. **Storage Account Prep Func Role Name Guid [Optional]**: Default value is `9332a9e9-93f4-48d9-8121-d279f30a732e`. This **MUST** be the same `id` per app deployment.
     16. **Storage Account Data Func Role Name Guid [Optional]**: Default value is `5b67af51-4a98-47e1-9d22-745069f51a13`. This **MUST** be the same `id` per app deployment.
-    17. **DefaultCulture [Optional]**: By default the application uses `en-US` locale. You can choose the locale from the list, if you wish to use the app in different locale.Also, you may add/update the resources for other locales and update this configuration if desired.
-    18. **SupportedCultures [Optional]**: This is the list of locales that application supports currently.You may add/update the resources for other locales and update this configuration if desired.
+    17. **Key Vault Web App Role Name Guid [Optional]**: Default value is `3b4f6a2b-3b7b-4e36-9c6b-6b7e2f6f5a11`. This **MUST** be the same `id` per app deployment.
+    18. **Key Vault Prep Func Role Name Guid [Optional]**: Default value is `7a7d9f0e-6c3a-4a2a-8b3b-2e6a9c4d7b22`. This **MUST** be the same `id` per app deployment.
+    19. **Key Vault Send Func Role Name Guid [Optional]**: Default value is `1c2e8b4d-9a5f-4d6e-9b1a-5f3c7e8d2a33`. This **MUST** be the same `id` per app deployment.
+    20. **Key Vault Data Func Role Name Guid [Optional]**: Default value is `9e5a3c1f-2d8b-4f7a-b6c4-8a1d5e9f3b44`. This **MUST** be the same `id` per app deployment.
+    21. **DefaultCulture [Optional]**: By default the application uses `en-US` locale. You can choose the locale from the list, if you wish to use the app in different locale.Also, you may add/update the resources for other locales and update this configuration if desired.
+    22. **SupportedCultures [Optional]**: This is the list of locales that application supports currently.You may add/update the resources for other locales and update this configuration if desired.
+    23. **EnableSendToTeams / EnableSendToRosters / EnableSendToAllUsers / EnableSendToGroups / EnableSendToCsv / EnableExportReport [Optional, new in 6.0]**: Default value is `true` for all six. Set any of them to `false` to disable that specific audience-targeting option or the export-report feature for this deployment — see [New features in 6.0](New-features-in-6.0) for details. Leaving them at the default `true` matches the behavior of every installation that predates these settings.
 
     > **Note:** Make sure that the values are copied as-is, with no extra spaces. The template checks that GUIDs are exactly 36 characters.
 
