@@ -32,12 +32,31 @@ There are certain issues that can arise that are common to many of the app templ
     }
 }
 ```
-The resource type `Microsoft.Web/sites/sourcecontrols` failed to deploy. The transitive dependency set of the front-end web app pulls in over 1,000 NPM packages, and sometimes there is an error fetching all of the packages.
+The resource type `Microsoft.Web/sites/sourcecontrols` failed to deploy. The transitive dependency set of the front-end web app pulls in over 1,000 NPM packages, and sometimes there is an error fetching all of the packages. It can also fail with a plain `503 Server Unavailable` from the underlying Kudu/source-control service — a transient Azure-side hiccup during the initial Git clone, unrelated to your code or parameters.
 
-#### Fix
-![Screenshot of refreshing code deployment](images/troubleshooting_sourcecontrols.png)
-1. Go to the "Deployment center" section of the app service that failed to deploy.
-2. Click on "Sync" to restart the deployment.
+Either way, the symptom in the Azure Portal looks like this: two (or more) resources show a red error icon in the ARM deployment's "Deployment details" list, with `Type = Microsoft.Web/sites/sourcecontrols` and `Status = BadRequest`, while everything else (App Settings, the other Function Apps) shows green/`OK`.
+
+#### Fix — recommended: re-run via Azure CLI (works for everyone, no portal quirks)
+
+**Do not try to fix this from the Azure Portal's "Deployment Center" blade** — on current App Service, its "Continuous Deployment (CI/CD)" tab only offers GitHub/Bitbucket/Azure Repos (which would require authorizing GitHub Actions, a different mechanism than this template uses), and its "Manual Deployment (Push)" → "External Git" option will refuse to save with **"SCM basic authentication is disabled for your app"** — do **not** enable that setting just to work around this; it weakens your app's security posture for no good reason, and it isn't actually required by the mechanism below.
+
+Instead, re-create the exact same `sourcecontrols` resource the ARM template was trying to create, directly via Azure CLI. This works identically whether the failed resource is the Web App or any of the three Function Apps:
+
+```powershell
+# For the Web App:
+az webapp deployment source config --name <your-web-app-name> --resource-group <your-resource-group> --repo-url "https://github.com/pgriziotti/UpdatedCC.git" --branch main --manual-integration
+
+# For any Function App (Prep/Send/Data) that failed the same way:
+az functionapp deployment source config --name <your-function-app-name> --resource-group <your-resource-group> --repo-url "https://github.com/pgriziotti/UpdatedCC.git" --branch main --manual-integration
+```
+
+Run the matching command for each resource that showed the error. Each command triggers an immediate clone + build — this can take a few minutes, especially for the Web App (building the React client). You can check progress with:
+
+```powershell
+az webapp deployment source show --name <your-web-app-name> --resource-group <your-resource-group>
+```
+
+A successful result shows `"repoUrl"` and `"branch"` populated (they were previously `null`). If you want to watch the build itself, `az webapp log deployment show --name <your-web-app-name> --resource-group <your-resource-group>` or the "Deployment Center → Logs" tab in the portal both work fine for monitoring — it's only the interactive *re-configuration* step that the current portal UI can't do cleanly for this template's deployment mechanism.
 
 If you had to do this, you may not have received the **authorBotId**, **userBotId** and **appDomain** values at the end of the deployment. To find them, go to the "Configuration" section of your Web App.
 
