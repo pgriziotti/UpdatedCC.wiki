@@ -92,7 +92,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 ## 2. Deploy to your Azure subscription
 1. Click on the **Deploy to Azure** button below.
    
-   [![Deploy to Azure](https://github.com/pgriziotti/UpdatedCC/blob/master/Wiki/images/deploybutton.png)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fcristianoag%2Fmicrosoft-teams-apps-company-communicator%2Fmaster%2FDeployment%2Fazuredeploy.json)
+   [![Deploy to Azure](https://github.com/pgriziotti/UpdatedCC/blob/master/Wiki/images/deploybutton.png)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fpgriziotti%2FUpdatedCC%2Fmain%2FDeployment%2Fazuredeploy.json)
 
 1. When prompted, log in to your Azure subscription.
 
@@ -141,7 +141,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 
     > **Note:** Make sure that the values are copied as-is, with no extra spaces. The template checks that GUIDs are exactly 36 characters.
 
-    > **Note:** If your Azure subscription is in a different tenant than the tenant where you want to install the Teams App, please update the `Tenant Id` field with the tenant where you want to install the Teams App.
+    > **Cross-tenant scenario (Azure subscription tenant ≠ Microsoft 365 tenant):** If your Azure subscription lives in a different Azure AD tenant than the Microsoft 365/Teams tenant where you want to install the app, this manual ARM path is the **only** supported option — `deploy.ps1` (the PowerShell script) does not support this scenario (see the box at the top of this page). Do **Step 1 (app registrations)** while signed in to the **Microsoft 365 tenant**'s Azure AD (not the subscription's), as single-tenant (`AzureADMyOrg`) apps — then do **Step 2 (ARM deployment)** while signed in to the **Azure subscription**'s tenant, passing the already-created app IDs/secrets as parameters and setting **`Tenant Id` explicitly to the Microsoft 365 tenant ID**, not left to default to the subscription's tenant. The Bot Service's `msaAppTenantId` is driven by this `Tenant Id` parameter, so getting it right here is what keeps bot authentication working — see [What changed in 6.0 — single-tenant impact](What-changed-in-6.0#appendix-cross-tenant-azure-subscription--m365-installations) for the full explanation of why this is required.
 
 1. Update the "Sender UPN List", which is a semicolon-delimited list of users (Authors) who will be allowed to send messages using the Company Communicator.
     * For example, to allow Megan Bowen (meganb@contoso.com) and Adele Vance (adelev@contoso.com) to send messages, set this parameter to `meganb@contoso.com;adelev@contoso.com`.
