@@ -48,25 +48,8 @@ To begin, you will need:
     cd UpdatedCC-main\Deployment
     ```
 
-- Run the below command to check if jq is installed or not.
-    ```
-    jq --version
-    ```
+> **Note (6.0 change):** earlier versions of this guide required installing `jq` via Chocolatey to generate the manifest packages, and the deprecated `AzureAD` PowerShell module for app-registration management. Neither is required anymore. `deploy.ps1` now generates manifests with native PowerShell JSON handling and drives app registrations with the Azure CLI (`az ad app ...`). You only need: **Azure CLI**, the **Az** PowerShell module, and the **WriteAscii** PowerShell module — the script checks for the last two and offers to install them automatically if missing.
 
-    If jq is not installed, you can install [jq](https://stedolan.github.io/jq/download/) using [chocolatey](https://chocolatey.org/install).
-    > jq is required to generate the User and Author application package.
-
-    Run the below command to install chocolatey
-
-    ```
-    Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://chocolatey.org/install.ps1'))
-    ```
-
-    Run the below command to install Jq
-
-    ```
-    chocolatey install jq
-    ```
 - Run the below command. This will allow you to run deploy.ps1. By default, the execution policy is restricted. You may change it to back restricted after deployment is completed.
     ```
     Set-ExecutionPolicy -ExecutionPolicy RemoteSigned
@@ -103,7 +86,9 @@ To begin, you will need:
        For example, to allow Megan Bowen ([meganb@contoso.com](mailto:meganb@contoso.com)) and Adele Vance ([adelev@contoso.com](mailto:adelev@contoso.com)) to send messages, set this parameter to `meganb@contoso.com;adelev@contoso.com`.
        You can change this list later by going to the `App Service > Configuration` blade.
 
-    - `isUpgrade` - If this is an upgrade for old version of the app template, then value should be true. Otherwise, false is default (First-time deployment).
+    - `isUpgrade` - If this is an upgrade for old version of the app template, then value should be true. Otherwise, false is default (First-time deployment). Default in this fork's `parameters.json` is `true` — see [Upgrading from an older version](Upgrade-path).
+
+    > **Important (single-tenant constraint, confirmed in `deploy.ps1`):** the Author/User/Graph app registrations are created with `sign-in-audience = AzureADMyOrg` (single-tenant), because the Azure Bot Service resources in the current ARM/Bicep templates are single-tenant and no longer support multitenant bots. Do not change the app registrations to multi-tenant unless you also change the Bot Service resources to match — a mismatch here is exactly what causes the `AADSTS700016` wrong-tenant authentication error.
 
     - `useCertificate` - If certificate authentication is being used, then value should be true. Otherwise, false is default (Client-secret will be used).
 
@@ -135,10 +120,10 @@ To begin, you will need:
         > **Note:** The default value is 2 to minimize the chances of an error during app deployment. After deployment you can choose to change the size of the hosting plan.
 
     - `gitRepoUrl` - The URL to the GitHub repository to deploy. Default value: [https://github.com/pgriziotti/UpdatedCC.git](https://github.com/pgriziotti/UpdatedCC.git)
-    - `gitBranch` - The branch of the GitHub repository to deploy. Default value: master
+    - `gitBranch` - The branch of the GitHub repository to deploy. Default value: `main`
     - `appDisplayName` - The app (and bot) display name. Default value:Company Communicator.
     - `appDescription` - The app (and bot) description. Default value: Broadcast messages to multiple teams and people in one go.
-    - `appIconUrl` - The link to the icon for the app. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/OfficeDev/microsoft-teams-company-communicator-app/master/Manifest/color.png](https://raw.githubusercontent.com/OfficeDev/microsoft-teams-company-communicator-app/master/Manifest/color.png)
+    - `appIconUrl` - The link to the icon for the app. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Manifest/color.png](https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Manifest/color.png)
 
     - `companyName` - The display name for the company.
     - `websiteUrl` - The https:// URL to you company's website. This link should take users to your company or product-specific landing page.
@@ -182,6 +167,8 @@ To begin, you will need:
 - If Azure AD application (user or author) exist in the tenant, the script will show confirmation dialog to update current applications and configurations. Choose `Y` to update them.
 
   ![Powershell deployment guide](images/update_ad_app.png)
+
+  > **Note:** this confirmation prompt only appears when `isUpgrade` is `false` (first-time deployment) and an app with the same name already exists. With `isUpgrade: true` (the default in this fork), the script skips the prompt and directly reuses the existing Author/User app registrations, rotating only their secrets — see [Upgrading from an older version](Upgrade-path).
 
 - If the ARM template deployment completes successfully, script will prompt you to update the AD app settings &quot;Admin consent permissions is required for app registration using CLI&quot;. After choosing yes, the script will provide admin consent to AD app.
 

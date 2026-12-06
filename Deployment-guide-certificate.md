@@ -10,6 +10,8 @@
     - [Troubleshooting](#troubleshooting)
 - - -
 
+> ⚠️ **Known inconsistency in this manual guide (not yet corrected below):** the steps below tell you to register the Author/User app registrations as **multitenant**. This fork's current ARM/Bicep templates provision **single-tenant** Bot Service resources, and the credential-building code explicitly expects a single tenant — a mismatch here reproduces a real bug this project found and fixed (`AADSTS700016` wrong-tenant authentication). **If you follow this manual path, register the Author and User apps as single-tenant ("Accounts in this organizational directory only"), not multitenant.** The [PowerShell deployment guide](Deployment-guide-powershell) avoids this risk entirely, since `deploy.ps1` always creates these registrations single-tenant automatically.
+
 # Prerequisites
 The recommendation is to use [Deployment guide using powershell](Deployment-guide-powershell).
 

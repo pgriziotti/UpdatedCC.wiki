@@ -14,7 +14,7 @@ Version 6.0 is a ground-up modernization of the runtime this app depends on, plu
 | Bot Framework | older Bot Builder | **Bot Builder 4.22.9** |
 | Teams client SDK | TeamsJS v1 | **TeamsJS v2** |
 | Infra as code | hand-maintained ARM only | **modernized Bicep + ARM**, both kept in sync |
-| Azure AD automation | deprecated `AzureAD` PowerShell module | modern `Microsoft.Graph` PowerShell cmdlets in `deploy.ps1` |
+| Azure AD automation | deprecated `AzureAD` PowerShell module | **`az ad app` (Azure CLI)** commands in `deploy.ps1` — confirmed in the script itself, not the `Microsoft.Graph` PowerShell module |
 
 This single migration (commit `975f4e7`) touched every project in the solution and is the foundation everything else in 6.0 sits on.
 
