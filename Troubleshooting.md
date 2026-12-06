@@ -88,5 +88,22 @@ Go to the tenant where app is installed and open **Enterprise Applicationss** pa
 ## 7. When upgrading Company Commmunicator from a version prior to v4, please ensure that the **users** app is installed in the teams to send messages to the team or its members.
 Install the **User** app (the `company-communicator-users.zip` package) to the teams that will be the target audience.
 
+## 8. "Failed to add identifier URI" when setting the Application ID URI (manual ARM deployment)
+```
+Failed to update application Authentication. Error detail: Failed to add identifier URI api://<yourapp>.azurefd.net.
+All newly added URIs must contain a tenant verified domain, tenant ID, or app ID, as per the default tenant policy of your organization.
+```
+
+This happens in **Step 3 ("Set-up Authentication") → "Expose an API" → Set Application ID URI** of the manual ARM [Deployment guide](Deployment-guide) / [Deployment guide certificate](Deployment-guide-certificate). Most tenants enforce a policy that blocks assigning an Application ID URI on a non-verified custom domain — such as the Azure Front Door hostname this app uses by default (`<name>.azurefd.net`) — **unless the app has already opted in to v2 access tokens**. That's exactly what the error message itself hints at ("If the requestedAccessTokenVersion is set to 2, this restriction may not apply").
+
+#### Fix
+Before setting the Application ID URI, edit the app's **Manifest** (under **Manage**) and set:
+```json
+"requestedAccessTokenVersion": 2,
+```
+Click **Save**, then go back to **Expose an API** and set the Application ID URI again — it will now succeed.
+
+`deploy.ps1` already does this automatically (it sets `requestedAccessTokenVersion` via `az ad app update --set api.requestedAccessTokenVersion=2` before setting the identifier URI), so this only affects the manual ARM deployment path. Both manual deployment guides now call this out explicitly, right before the step where it would otherwise fail.
+
 # Didn't find your problem here?
 Please report the issue [here](https://github.com/OfficeDev/microsoft-teams-company-communicator-app/issues/new)

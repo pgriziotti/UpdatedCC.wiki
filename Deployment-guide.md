@@ -189,9 +189,25 @@ Register three Azure AD application in your tenant's directory: one for author b
 
     1. Click **Save** to commit your changes.
 
+1. Back under **Manage**, click on **Manifest**.
+
+    > # ⚠️ DO THIS FIRST — avoids a guaranteed deployment failure
+    >
+    > **Before you touch "Expose an API" in the next step, set `requestedAccessTokenVersion` to `2` in this app's Manifest.** If you skip this, setting the Application ID URI in the next step **will fail** with an error like:
+    >
+    > `Failed to add identifier URI api://<yourapp>.azurefd.net. All newly added URIs must contain a tenant verified domain, tenant ID, or app ID, as per the default tenant policy of your organization.`
+    >
+    > This happens because most tenants enforce a policy that blocks assigning an Application ID URI on a non-verified custom domain (such as the Azure Front Door hostname used here) **unless the app has already opted in to v2 access tokens** — which is exactly what `requestedAccessTokenVersion: 2` does. `deploy.ps1` already does this step automatically for you; if you're following this manual guide, you must do it yourself, right now, before proceeding.
+    >
+    > **How:** in the Manifest editor, find `"requestedAccessTokenVersion": null` (or `1`) near the top of the JSON, and change it to:
+    > ```json
+    > "requestedAccessTokenVersion": 2,
+    > ```
+    > Click **Save**. Only then continue to the next step ("Expose an API").
+
 1. Back under **Manage**, click on **Expose an API**.
 
-    1. Click on the **Set** link next to **Application ID URI**, and change the value to `api://%appDomain%` e.g. `api://appName.azurefd.net`.
+    1. Click on the **Set** link next to **Application ID URI**, and change the value to `api://%appDomain%` e.g. `api://appName.azurefd.net`. If this fails with the identifier-URI error quoted above, go back and confirm the Manifest change above was saved, then retry.
 
     1. Click **Save** to commit your changes.
 
@@ -211,7 +227,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 
     1. **Repeat the previous two steps**, but with client ID = `1fec8e78-bce4-4aaf-ab1b-5451cc387264`. After this step you should have **two** client applications (`5e3ce6c0-2b1f-4285-8d4b-75ee78787346` and `1fec8e78-bce4-4aaf-ab1b-5451cc387264`) listed under **Authorized client applications**.
 
-1. Back under **Manage**, click on **Manifest**.
+1. Back under **Manage**, click on **Manifest** again (you already edited `requestedAccessTokenVersion` here earlier — this is a second, separate edit to the same file).
 
    1. In the editor that appears, find the `optionalClaims` property in the JSON Azure AD application manifest, and replace it with the following block:
     ```
