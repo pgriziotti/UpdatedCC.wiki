@@ -27,6 +27,7 @@ The original template (and the community fork it is based on) was built on **.NE
 * [Known limitations](Known-limitations)
 * [Deployment guide](Deployment-guide)
 * [Deployment guide (PowerShell, recommended)](Deployment-guide-powershell)
+* [Manifest package wizard](Manifest-package-wizard)
 * [Troubleshooting](Troubleshooting)
 * [Release notes](Release-notes)
 * [Scaling Company Communicator](Scale-app)

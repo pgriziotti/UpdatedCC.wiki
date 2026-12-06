@@ -38,6 +38,14 @@ Full settings reference (including these six): [Configuration reference](Configu
 
 If a setting is **not present at all** in your App Service configuration — which is the case for every existing installation upgrading to 6.0 — the corresponding feature behaves exactly as it always has (enabled). You only need to touch these settings if you actively want to restrict something; doing nothing changes nothing.
 
+## Manifest package wizard: regenerate a Teams app package on its own
+
+**The problem this solves:** the Teams app package (manifest + icons) is normally only generated as a side effect of running the full `deploy.ps1` infrastructure deployment. If you just want to update branding, bump the version to push a Teams update, or build a second manifest for a differently-branded instance in the same tenant, there was no way to do that without re-running the whole deployment.
+
+**What's new:** `Deployment\New-TeamsManifestPackage.ps1`, a standalone, re-runnable interactive wizard. Run it, answer six short steps (source manifest, icons, placeholder values, optional `id`/version overrides, output location), and it produces a ready-to-upload `.zip` — the same `manifest.json` + icons layout `deploy.ps1` produces, built with the same placeholder-substitution mechanics, but without touching any Azure resource.
+
+Full walkthrough: [Manifest package wizard](Manifest-package-wizard).
+
 ## What's next
 
 These flags currently restrict *audience channels* and the *export report*. If you have other parts of the authoring experience you'd like to be able to selectively disable per-deployment (for example: scheduling, buttons/links, specific locales), that's a natural extension of this same mechanism — let us know and we can scope it the same way: a new App Setting, defaulting to enabled, enforced both in the UI and on the server.
