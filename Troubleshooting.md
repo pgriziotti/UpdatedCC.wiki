@@ -190,6 +190,12 @@ Verified live on a real failed deployment: both the Web App and the affected Key
 > az functionapp show --name <sendFunctionName> --resource-group <resourceGroup> --query state
 > az functionapp show --name <dataFunctionName> --resource-group <resourceGroup> --query state
 > ```
+>
+> **`state: Running` is NOT enough to confirm the fix worked — check the Key Vault reference status too.** Restarting only the resource that was visibly crash-looping (e.g. the Web App, if that's what a collateral command happened to restart) is not sufficient: **every** app whose Key Vault secret references failed to resolve while `publicNetworkAccess` was `Disabled` keeps that **failed resolution cached** even after you create the exemption and re-enable network access — it does not retry on its own. A Function App stuck this way reports a perfectly healthy `state: Running` and even a normal-looking `/admin/host/status`, while silently failing every operation that needs a Key Vault-backed secret (e.g. the bot's `UserAppPassword`/`AuthorAppPassword`, or even `APPINSIGHTS_INSTRUMENTATIONKEY` itself — meaning **no exceptions get logged anywhere**, since Application Insights telemetry depends on that same, unresolved key). The visible symptom in this case is messages reaching `MaxDeliveryCountExceeded` and landing in a Service Bus queue's dead-letter sub-queue with zero matching exceptions in Application Insights. After creating the exemption and re-enabling network access, **explicitly restart all 4 apps** (not just whichever one already happened to restart for an unrelated reason) and confirm every Key Vault reference shows `Resolved`:
+> ```powershell
+> az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<resourceGroup>/providers/Microsoft.Web/sites/<appName>/config/configreferences/appsettings?api-version=2021-02-01" -o json | ConvertFrom-Json | Select-Object -ExpandProperty value | Select-Object name, @{n='status';e={$_.properties.status}}
+> ```
+> Run this for all 4 apps — every row must say `Resolved`, not `AccessToKeyVaultDenied`, before considering the fix complete.
 
 > **Note:** `main.bicep`/`azuredeploy.json` already explicitly declare `publicNetworkAccess: 'Enabled'` on the storage account and Key Vault, so in tenants **without** this kind of governance policy, the deployment works correctly out of the box with no manual steps at all. This fix is only needed in governed tenants where a management-group policy overrides that setting after the fact.
 
