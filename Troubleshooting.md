@@ -182,6 +182,15 @@ az functionapp restart --name <dataFunctionName> --resource-group <resourceGroup
 
 Verified live on a real failed deployment: both the Web App and the affected Key Vault had been silently forced to `Disabled`/network-blocked by this exact policy pattern; the exemption + re-enable + restart sequence above took the Web App from a 500.30 crash loop to a clean `200 OK` with no code or template changes.
 
+> **Service Bus note:** the same management-group policy assignment typically also touches the Service Bus namespace, but with a *different* modify policy — `ServiceBus_DisableLocalAuth_Modify`, which forces `disableLocalAuth: true` (SAS keys disabled). This is **not a problem** for this app: the templates already use Managed Identity to talk to Service Bus, never SAS connection strings, so this particular policy effect requires no exemption and no action. Only check `publicNetworkAccess` on the Service Bus namespace itself (`az servicebus namespace show --query publicNetworkAccess`) — if that one has also been forced to `Disabled` (not the local-auth setting), it needs the same exemption treatment as storage/Key Vault above.
+>
+> **Restart all 4 apps, not just the Web App.** All three Function Apps (Prep, Send, Data) depend on the same Storage Account and Key Vault and can independently be stuck in their own crash loop even after the Web App recovers. A symptom of this: a notification appears stuck in "queued" status and never sends, because `*-prep-function` (which picks messages off the `prepare-to-send` queue) is still returning `503`/crashing, even though the Service Bus queues themselves are healthy and not the actual bottleneck. Check all four endpoints and restart whichever ones are still unhealthy:
+> ```powershell
+> az functionapp show --name <prepFunctionName> --resource-group <resourceGroup> --query state
+> az functionapp show --name <sendFunctionName> --resource-group <resourceGroup> --query state
+> az functionapp show --name <dataFunctionName> --resource-group <resourceGroup> --query state
+> ```
+
 > **Note:** `main.bicep`/`azuredeploy.json` already explicitly declare `publicNetworkAccess: 'Enabled'` on the storage account and Key Vault, so in tenants **without** this kind of governance policy, the deployment works correctly out of the box with no manual steps at all. This fix is only needed in governed tenants where a management-group policy overrides that setting after the fact.
 
 # Didn't find your problem here?
