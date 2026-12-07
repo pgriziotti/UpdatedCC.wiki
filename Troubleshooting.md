@@ -193,5 +193,161 @@ Verified live on a real failed deployment: both the Web App and the affected Key
 
 > **Note:** `main.bicep`/`azuredeploy.json` already explicitly declare `publicNetworkAccess: 'Enabled'` on the storage account and Key Vault, so in tenants **without** this kind of governance policy, the deployment works correctly out of the box with no manual steps at all. This fix is only needed in governed tenants where a management-group policy overrides that setting after the fact.
 
+## 10. How to read Application Insights logs to diagnose issues like these yourself
+
+Every issue on this page (and most production issues you'll ever hit) leaves a trail in **Application Insights**, which this solution enables by default. This item is a general how-to for anyone who hasn't used it before — where to look, and copy-pasteable queries for the four questions you'll ask most often.
+
+#### Where to find it
+1. Azure Portal → your resource group → the Application Insights resource (same base name as your deployment).
+2. Left menu → **Logs** (under "Monitoring"). This opens a Kusto Query Language (KQL) editor over everything collected from the Web App and all 3 Function Apps. Close any example-query popup and paste a query from below into the empty box, then **Run**.
+
+| Table | What it contains | Use it to... |
+|---|---|---|
+| `requests` | Every inbound HTTP call to the Web App | Confirm the Teams UI is really calling the backend, and see the status code it got back (200/401/404/500) |
+| `dependencies` | Every outbound call the app makes (Table Storage, Key Vault, Service Bus, Graph API) | Confirm the backend is actually reading/writing data, and to which account/vault/namespace |
+| `exceptions` | Unhandled .NET exceptions | Root-cause crashes, 500s, and Key Vault/Graph auth failures |
+| `traces` | Free-text log lines, including the Azure Functions host lifecycle (`Job host started`/`Job host stopped`) | Confirm a Function App's host actually came back up after a restart |
+
+> `cloud_RoleName` on every row tells you **which** of the 4 apps produced it — add `| where cloud_RoleName == "<app-name>"` to any query below, since telemetry from the Web App and all 3 Function Apps is mixed together by default.
+
+#### Recipe A — "Is the UI's data real, or is a call failing silently?"
+```kql
+requests
+| where timestamp > ago(1h)
+| where name contains "sentNotifications" or name contains "draftNotifications"
+| project timestamp, name, resultCode, success, duration
+| order by timestamp desc
+```
+No rows at all from your own session → the call never reached the server (check Front Door routing, or that you're testing inside Teams — SSO only works inside the Teams client, not a plain browser tab). Rows with `resultCode = 401` → see item 11 below. Rows with `200` → the data is real; verify directly in Table Storage if still in doubt.
+
+#### Recipe B — "Is the backend actually talking to Storage / Key Vault / Service Bus?"
+```kql
+dependencies
+| where timestamp > ago(1h)
+| where type in ("Azure table", "Azure blob", "Azure Key Vault", "Azure Service Bus")
+| project timestamp, type, target, name, resultCode, success
+| order by timestamp desc
+```
+`target` shows the exact hostname being called — compare it against the `StorageAccountName`/`AzureAd:ApplicationIdURI`/etc. app settings to rule out a mismatch between apps. `success = false` with `resultCode = 403` usually means either an RBAC problem or the network-layer lockdown from item 9 above.
+
+#### Recipe C — "Something crashed, what was the exception?"
+```kql
+exceptions
+| where timestamp > ago(1h)
+| project timestamp, cloud_RoleName, type, outerMessage
+| order by timestamp desc
+```
+
+#### Recipe D — "Did my Function App actually restart, or is it stuck?"
+```kql
+traces
+| where timestamp > ago(30m)
+| where cloud_RoleName == "<your-function-app-name>"
+| where message contains "Job host started" or message contains "Job host stopped"
+| order by timestamp asc
+```
+A healthy restart always shows `Job host started` shortly after `Job host stopped`. If you only ever see `Job host stopped` entries with no matching start afterwards, the worker process isn't coming back on its own — see item 13 below.
+
+> All of these can be run from the CLI too, e.g. for pasting into a support ticket:
+> ```powershell
+> az monitor app-insights query --app <app-insights-resource-name> --analytics-query "requests | where timestamp > ago(1h) | project timestamp, name, resultCode | order by timestamp desc" -o table
+> ```
+
+## 11. Teams UI looks stuck on old data (e.g. "Queued..." forever) and every real API call returns 401
+
+#### Root cause
+This solution's deployment parameter **`graphAppId`** (mapped to the `GraphAppId` and `AzureAd:ClientId` app settings) must be the **Application (client) ID of this solution's own Azure AD app registration** — the one whose "Expose an API" Application ID URI matches your custom domain (e.g. `api://<your-domain>`) — **not your Tenant ID**, and not any other app's ID. Both are GUIDs with no visual difference, and the Tenant ID is already visible/copied several times during setup, making it an easy value to accidentally paste into this field instead. Once wrong, the backend validates every SSO token from Teams against the wrong audience, so authentication silently fails on **every** API call, even though the app otherwise looks perfectly healthy (`/healthz` returns 200, platform state is "Running").
+
+#### How to confirm this is your issue
+1. Run Recipe A above and confirm real browser calls are coming back `401`.
+2. Find your solution's own app registration (the one matching `AzureAd:ApplicationIdURI`):
+   ```powershell
+   az ad app list --all --query "[?identifierUris[0]=='<value of AzureAd:ApplicationIdURI setting>'].{displayName:displayName, appId:appId}" -o table
+   ```
+3. Compare that `appId` against the `GraphAppId`/`AzureAd:ClientId` settings on the Web App **and** the `*-prep-function`:
+   ```powershell
+   az webapp config appsettings list --name <webAppName> --resource-group <resourceGroup> --query "[?name=='GraphAppId' || name=='AzureAd:ClientId']"
+   az functionapp config appsettings list --name <prepFunctionName> --resource-group <resourceGroup> --query "[?name=='GraphAppId']"
+   ```
+   If either value matches your **Tenant ID** (`az account show --query tenantId`) instead of the `appId` from step 2, you've found the bug.
+
+#### Fix
+```powershell
+$correctAppId = "<appId from step 2 above>"
+az webapp config appsettings set --name <webAppName> --resource-group <resourceGroup> --settings "AzureAd:ClientId=$correctAppId" "GraphAppId=$correctAppId"
+az functionapp config appsettings set --name <prepFunctionName> --resource-group <resourceGroup> --settings "GraphAppId=$correctAppId"
+az webapp restart --name <webAppName> --resource-group <resourceGroup>
+az functionapp restart --name <prepFunctionName> --resource-group <resourceGroup>
+```
+Re-run Recipe A — the same calls that returned 401 should now return 200.
+
+## 12. Deployed successfully, but sometime later a Function App starts crashing / a message gets stuck in a Service Bus queue forever
+
+This is **not** the same as a human manually changing the SKU to save cost (which is a different, self-inflicted scenario) — here, nobody touched anything.
+
+#### Root cause
+Some subscriptions — in particular **internal Microsoft demo/sandbox subscriptions** (recognizable by `az account show --query quotaId` returning something like `Internal_2014-09-01`, or a subscription name pattern like `ME-<tenant>-<user>-<n>`) — run a **tenant-managed cost-governance automation** (a service principal, not a human) that periodically scans resources and resizes expensive App Service Plan SKUs down to contain cost, completely independently of your deployment parameters. In the observed case this happened roughly an hour after a successful deployment with `hostingPlanSku=Standard`/`hostingPlanSize=2`.
+
+The downgraded tier (`D1`/Shared or `F1`/Free) has a very small, shared disk quota and does not reliably support Durable Functions (used by `*-prep-function`), producing:
+```
+System.IO.IOException: There is not enough space on the disk. : 'C:\home\ASP.NET\DataProtection-Keys'
+```
+immediately followed (Recipe D above) by repeated `Job host stopped` trace lines with no successful restart, and a Service Bus queue (`az servicebus queue show ... --query countDetails`) whose `activeMessageCount` never decreases.
+
+#### How to confirm this is your issue
+```powershell
+# What tier is ACTUALLY running right now, regardless of what you deployed with?
+az appservice plan list --resource-group <resourceGroup> --query "[].{name:name, sku:sku.name, tier:sku.tier}" -o table
+
+# Confirm it was an automated change, not a person
+$planId = az appservice plan show --name <planName> --resource-group <resourceGroup> --query id -o tsv
+az monitor activity-log list --resource-id $planId --start-time <deploymentTime> --query "[].{time:eventTimestamp, operation:operationName.value, caller:caller, status:status.value}" -o table
+# A 'caller' that is a GUID (not an email) is a service principal. Resolve its name:
+az ad sp show --id <caller-guid> --query displayName -o tsv
+```
+A display name containing "Governance" or "Automation" confirms this is tenant-managed cost control, not a template bug.
+
+#### Fix
+```powershell
+az appservice plan update --name <planName> --resource-group <resourceGroup> --sku S2
+```
+(use whatever tier/size you actually need). **This alone is often not enough** to bring a Function App back after it has been crash-looping — continue to item 13 below.
+
+> This cannot be fixed in the shared ARM/Bicep templates for the same reason as item 9: it's a tenant/subscription-level policy outside the template's control. If you consistently see this on a given sandbox subscription, periodically re-check the plan's SKU with the command above, or use a non-sandbox subscription for any environment that needs to stay up reliably.
+
+## 13. After fixing items 11/12, messages still don't move — the Function App's worker process is stuck (IIS Rapid Fail Protection)
+
+#### Symptom
+`az functionapp show --query state` reports `Running`, `/healthz`/`/admin/host/status` on the Web App respond `200`, yet Recipe D above still shows only `Job host stopped` entries with no `Job host started` after your fix — even minutes after an `az functionapp restart` — and the Service Bus queue the app should be consuming from keeps a non-zero `activeMessageCount` indefinitely.
+
+#### Root cause
+After a Function App has crashed repeatedly in a short window (as it does while stuck on an undersized plan — item 12), the underlying **IIS Rapid Fail Protection** feature can mark the worker process's application pool as failed and stop trying to restart it automatically. A normal `az functionapp restart` (or the portal's "Restart" button) asks the *already-failed* process to restart itself and does not reliably clear this state — it keeps reporting `Running` at the platform/ARM level (which only reflects whether the App Service *resource* is enabled, not whether its worker process is healthy) while the real .NET worker process never comes back.
+
+#### How to confirm this is your issue
+If SCM basic authentication is disabled in your tenant (common alongside the governance policy in item 9), you can still reach Kudu using an Azure AD bearer token instead of the disabled username/password:
+```powershell
+$token = az account get-access-token --resource "https://management.azure.com" --query accessToken -o tsv
+$headers = @{ "Authorization" = "Bearer $token" }
+Invoke-RestMethod -Uri "https://<functionAppName>.scm.azurewebsites.net/api/processes" -Headers $headers -Method Get
+(Invoke-WebRequest -Uri "https://<functionAppName>.scm.azurewebsites.net/api/vfs/LogFiles/eventlog.xml" -Headers $headers -Method Get).Content
+```
+Look for repeated `"has shutdown"` entries for `MACHINE/WEBROOT/APPHOST/<functionAppName>` with no matching `"started successfully"` entry after the most recent one.
+
+#### Fix
+Issue an explicit **stop**, then **start** — not just a restart, which does not reliably clear Rapid Fail Protection state:
+```powershell
+az functionapp stop --name <functionAppName> --resource-group <resourceGroup>
+Start-Sleep -Seconds 15
+az functionapp start --name <functionAppName> --resource-group <resourceGroup>
+```
+Give it 1-3 minutes, then confirm recovery with the admin host status endpoint (works even with SCM basic auth disabled — it's a data-plane call authenticated with the function's own master key, not Kudu):
+```powershell
+$masterKey = az rest --method post --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<resourceGroup>/providers/Microsoft.Web/sites/<functionAppName>/host/default/listkeys?api-version=2022-03-01" --query masterKey -o tsv
+Invoke-RestMethod -Uri "https://<functionAppName>.azurewebsites.net/admin/host/status?code=$masterKey"
+```
+A small, recently-reset `processUptime` (milliseconds) confirms the host just came back up cleanly. Re-check the Service Bus queue's `activeMessageCount` — it should start decreasing as the backlog is processed.
+
+> **If you hit items 11, 12, and 13 together** (as can happen on a fresh sandbox deployment left untouched for a while): fix them in that order — SSO/auth first, then the hosting plan SKU, then an explicit stop/start of any Function App that was crash-looping — re-verifying with Recipe A/D after each step rather than assuming the first fix alone resolved everything.
+
 # Didn't find your problem here?
 Please report the issue [here](https://github.com/OfficeDev/microsoft-teams-company-communicator-app/issues/new)
