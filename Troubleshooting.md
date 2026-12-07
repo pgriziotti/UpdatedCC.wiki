@@ -124,5 +124,65 @@ Click **Save**, then go back to **Expose an API** and set the Application ID URI
 
 `deploy.ps1` already does this automatically (it sets `requestedAccessTokenVersion` via `az ad app update --set api.requestedAccessTokenVersion=2` before setting the identifier URI), so this only affects the manual ARM deployment path. Both manual deployment guides now call this out explicitly, right before the step where it would otherwise fail.
 
+## 9. Web App / Function App shows "HTTP Error 500.30 - ASP.NET Core app failed to start" right after deployment
+
+The app pool starts, but the ASP.NET Core process inside it crashes immediately on every request. The Web App itself reports `state: Running` in Azure, which can be misleading — the *platform* is fine, the *application* isn't.
+
+#### Root cause: a tenant governance policy silently disabled network access to Storage/Key Vault
+
+Some tenants (this is common in Microsoft-internal/MCAPS-governed subscriptions, but any tenant can have an equivalent policy) have an **Azure Policy assigned at the management group level** with a **"modify" effect** — typically named something like `*_PublicNetwork_Modify` — that **silently forces `publicNetworkAccess` to `Disabled`** on every Storage Account and Key Vault created in the tenant, **regardless of what the ARM/Bicep template explicitly requests**. The deployment itself succeeds with no visible error; the policy engine flips the setting afterwards. The Web App/Function App then can't reach Table/Blob Storage or resolve `@Microsoft.KeyVault(SecretUri=...)` app settings over the network — even though Managed Identity and RBAC role assignments are entirely correct — and ASP.NET Core crashes during startup trying to read its configuration, producing the generic 500.30 page.
+
+#### How to confirm this is your issue
+
+```powershell
+# Does the storage account report Disabled even though the template requested Enabled?
+az storage account show --name <storageAccountName> --query publicNetworkAccess -o tsv
+
+# Same check for Key Vault
+az keyvault show --name <keyVaultName> --query properties.publicNetworkAccess -o tsv
+
+# Find the exact policy assignment responsible (look for an action: "modify" entry)
+$storageId = az storage account show --name <storageAccountName> --resource-group <resourceGroup> --query id -o tsv
+az policy state list --resource $storageId --query "[?policyDefinitionAction=='modify'].{policy:policyDefinitionName, assignment:policyAssignmentId}" -o table
+```
+
+If `publicNetworkAccess` comes back `Disabled`/`null` and the policy state list shows a `*_PublicNetwork_Modify` entry with a `policyAssignmentId`, this is it.
+
+#### Fix: create a policy exemption, then re-enable public network access
+
+This must be done per-environment (per resource group) — it cannot be baked into the shared ARM/Bicep templates, since they have no way to know in advance whether a given tenant enforces this kind of policy, nor permission to manage policy exemptions at the management group level during an ordinary resource-group-scoped deployment.
+
+```powershell
+# Storage account
+$storageId = az storage account show --name <storageAccountName> --resource-group <resourceGroup> --query id -o tsv
+az policy exemption create `
+  --name "cc-storage-public-network-exemption" `
+  --scope $storageId `
+  --policy-assignment "<policyAssignmentId-from-the-az-policy-state-list-command-above>" `
+  --exemption-category Waiver `
+  --display-name "Company Communicator - temporary public network access"
+az storage account update --name <storageAccountName> --resource-group <resourceGroup> --public-network-access Enabled
+
+# Key Vault (repeat with its own resource ID - it is very often hit by the same policy)
+$kvId = az keyvault show --name <keyVaultName> --resource-group <resourceGroup> --query id -o tsv
+az policy exemption create `
+  --name "cc-keyvault-public-network-exemption" `
+  --scope $kvId `
+  --policy-assignment "<policyAssignmentId>" `
+  --exemption-category Waiver `
+  --display-name "Company Communicator - temporary public network access"
+az keyvault update --name <keyVaultName> --resource-group <resourceGroup> --public-network-access Enabled
+
+# Finally, restart everything so the apps pick up working network access
+az webapp restart --name <webAppName> --resource-group <resourceGroup>
+az functionapp restart --name <prepFunctionName> --resource-group <resourceGroup>
+az functionapp restart --name <sendFunctionName> --resource-group <resourceGroup>
+az functionapp restart --name <dataFunctionName> --resource-group <resourceGroup>
+```
+
+Verified live on a real failed deployment: both the Web App and the affected Key Vault had been silently forced to `Disabled`/network-blocked by this exact policy pattern; the exemption + re-enable + restart sequence above took the Web App from a 500.30 crash loop to a clean `200 OK` with no code or template changes.
+
+> **Note:** `main.bicep`/`azuredeploy.json` already explicitly declare `publicNetworkAccess: 'Enabled'` on the storage account and Key Vault, so in tenants **without** this kind of governance policy, the deployment works correctly out of the box with no manual steps at all. This fix is only needed in governed tenants where a management-group policy overrides that setting after the fact.
+
 # Didn't find your problem here?
 Please report the issue [here](https://github.com/OfficeDev/microsoft-teams-company-communicator-app/issues/new)
