@@ -326,6 +326,8 @@ Continuing from the Microsoft Graph Azure AD app registration page where we ende
 
 ## 9. Create the Teams app packages
 
+> **💡 Faster alternative: use the Manifest package wizard.** Instead of manually editing placeholders and zipping files by hand (steps below), you can run [`Deployment\New-TeamsManifestPackage.ps1`](Manifest-package-wizard) — an interactive PowerShell wizard that asks for the same values (appDomain, botId, company info, icons) and builds both `.zip` packages for you, with built-in validation on each answer. It works even without a local clone of this repo (it can download the templates and icons directly from GitHub). This is especially useful for the manual ARM / cross-tenant deployment path on this page, since you don't get the automatic manifest generation that `deploy.ps1` does for you.
+
 Company communicator app comes with 2 applications – Author, User. The Author application is intended for employees who create and send messages in the organization, and the User application is intended for employees who receive the messages.
 
 Create two Teams app packages: one to be installed to an Authors team and other for recipients to install personally and/or to teams.

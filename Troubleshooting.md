@@ -349,5 +349,28 @@ A small, recently-reset `processUptime` (milliseconds) confirms the host just ca
 
 > **If you hit items 11, 12, and 13 together** (as can happen on a fresh sandbox deployment left untouched for a while): fix them in that order — SSO/auth first, then the hosting plan SKU, then an explicit stop/start of any Function App that was crash-looping — re-verifying with Recipe A/D after each step rather than assuming the first fix alone resolved everything.
 
+## 14. "Send in chat to members of the following M365 groups..." shows "Permissions needed. Ask your IT admin to enable this option for you." even though the Graph app has the right permissions and admin consent is granted
+
+#### Symptom
+In **New message**, selecting the **"Send in chat to members of the following M365 groups, Distribution groups or Security groups"** option shows a red **"Permissions needed. Ask your IT admin to enable this option for you."** message instead of letting you pick groups — even though, checking the Microsoft Graph app registration's **API permissions** blade, every required permission (`GroupMember.Read.All` Delegated + Application, `AppCatalog.Read.All`, `User.Read`, `User.Read.All`, `TeamsAppInstallation.ReadWriteForUser.All`) shows a green "Granted for `<tenant>`" status, and signing out/back into Teams doesn't help.
+
+#### Root cause
+This option is gated by the backend's `GET /api/groupdata/verifyaccess` endpoint, which doesn't call Microsoft Graph directly — it only checks whether an ASP.NET Core authorization policy (`MSGraphGroupDataPolicy`) succeeds. That policy performs an **On-Behalf-Of (OBO)** token exchange (swapping the user's Teams SSO token for a Microsoft Graph delegated token with the `GroupMember.Read.All` scope) and **caches the result in-memory** (`.AddInMemoryTokenCaches()` in `AuthenticationServiceCollectionExtensions.cs`) for the lifetime of the running process.
+
+If you tested this option **before** admin consent was fully granted (or before all the required API permissions were added), the first OBO exchange fails and that failure can remain effectively "stuck" in the Web App's in-memory token cache. Granting consent and retrying afterwards — even with a fresh Teams sign-out/sign-in — does **not** help, because the stale/failed cache entry lives in the **server's** process memory, not in anything client-side that a browser/Teams refresh can clear.
+
+#### How to confirm this is your issue
+1. Double-check the Graph app's **API permissions** blade shows a green "Granted for `<tenant>`" on every row (not just a checkmark on the "Grant admin consent" button once) — if any row is missing consent, fix that first; this is a separate, more common cause of the same symptom.
+2. If permissions and consent are both already correct, this item applies: the fix is simply to clear the server-side cache by recycling the Web App process.
+
+#### Fix
+Restart (or just run any command that implicitly restarts) the Web App to clear its in-memory OBO token cache, then retry in Teams:
+```powershell
+az webapp restart --name <webAppName> --resource-group <resourceGroup>
+```
+> In the observed case, running `az webapp log config --application-logging filesystem --level verbose` (done for unrelated diagnostic purposes) incidentally triggered this same restart and immediately resolved the issue — confirming the fix is simply clearing the process's in-memory cache, not anything related to permissions, secrets, or the Key Vault reference.
+
+No code change is needed and this is not a template bug — it is an expected consequence of using an in-memory (rather than distributed, e.g. Redis) token cache for a single-instance deployment. If you routinely grant Graph consent *after* already testing the app once, get in the habit of restarting the Web App afterwards to avoid hitting this.
+
 # Didn't find your problem here?
 Please report the issue [here](https://github.com/OfficeDev/microsoft-teams-company-communicator-app/issues/new)
