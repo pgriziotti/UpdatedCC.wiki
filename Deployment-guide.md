@@ -48,20 +48,24 @@ Register three Azure AD application in your tenant's directory: one for author b
 
 1. Click **New registration** to create an Azure AD application.
     - **Name**: Name of your Teams App - if you are following the template for a default deployment, we recommend "Company Communicator User".
-    - **Supported account types**: Select **"Accounts in this organizational directory only (Single tenant)"**. This version requires single-tenant app registrations — see [Single-tenant requirement](Single-tenant-requirement) for why. (The screenshot below is from an older, multitenant-era version of this guide and is kept only as a visual reference for where the "Supported account types" selector lives on the page — ignore the option it highlights and pick the single-tenant one instead.)
+    - **Supported account types**: Select **"Accounts in this organizational directory only (Single tenant)"**. This version requires single-tenant app registrations — see [Single-tenant requirement](Single-tenant-requirement) for why.
     - Leave the "Redirect URI" field blank for now.
 
-    ![Azure AD app registration page](images/multitenant_app_creation.png)
+    ![Azure AD app registration page](images/single_tenant_app_creation.png)
 
 1. Click **Register** to complete the registration.
 
 1. When the app is registered, you'll be taken to the app's "Overview" page. Copy the **Application (client) ID**; we will need it later. Verify that the "Supported account types" is set to **My organization only** (single tenant).
 
-    ![Azure AD app overview page](images/multitenant_app_overview_1.png)
+    ![Azure AD app overview page](images/single_tenant_app_overview.png)
 
 1. On the side rail in the Manage section, navigate to the "Certificates & secrets" section. In the Client secrets section, click on "+ New client secret". Add a description for the secret, and choose when the secret will expire. Click "Add".
 
-    ![Azure AD app secret](images/multitenant_app_secret.png)
+    ![Azure AD app secret](images/single_tenant_app_secret.png)
+
+    Once the secret is created, Azure masks the value and shows only the Secret ID alongside it — copy the **Value** right away (it's only shown once), since you can't retrieve it later.
+
+    ![Azure AD app secret created](images/single_tenant_client_secret.png)
 
 1. Once the client secret is created, copy its **Value**; we will need it later.
 
@@ -87,7 +91,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 
     We recommend that you copy the values, we will need them later.
 
-    ![Azure AD app overview page](images/multitenant_app_overview_2.png)
+    We recommend that you copy the values, we will need them later.
 
 ## 2. Deploy to your Azure subscription
 1. Click on the **Deploy to Azure** button below.
@@ -225,7 +229,9 @@ Register three Azure AD application in your tenant's directory: one for author b
 
     1. Click **Add application** to commit your changes.
 
-    1. **Repeat the previous two steps**, but with client ID = `1fec8e78-bce4-4aaf-ab1b-5451cc387264`. After this step you should have **two** client applications (`5e3ce6c0-2b1f-4285-8d4b-75ee78787346` and `1fec8e78-bce4-4aaf-ab1b-5451cc387264`) listed under **Authorized client applications**.
+    1. **Repeat the previous two steps**, but with client ID = `1fec8e78-bce4-4aaf-ab1b-5451cc387264`. After this step you should have **two** client applications (`5e3ce6c0-2b1f-4285-8d4b-75ee78787346` and `1fec8e78-bce4-4aaf-ab1b-5451cc387264`) listed under **Authorized client applications**, matching the screenshot below.
+
+    ![Azure AD Expose an API - final configuration](images/single_tenant_expose_api.png)
 
 1. Back under **Manage**, click on **Manifest** again (you already edited `requestedAccessTokenVersion` here earlier — this is a second, separate edit to the same file).
 
@@ -271,7 +277,7 @@ Continuing from the Microsoft Graph Azure AD app registration page where we ende
     * Click on **Add Permissions** to commit your changes.
 
     ![Azure AD API permissions](images/multitenant_app_permissions_1.png)
-    ![Azure AD API permissions](images/multitenant_app_permissions_2.png)
+    ![Azure AD API permissions - final configured permissions](images/single_tenant_api_permissions.png)
 
     > Please refer to [Solution overview](https://github.com/pgriziotti/UpdatedCC/wiki/Solution-overview#microsoft-graph-api) for more details about the above permissions.
 
