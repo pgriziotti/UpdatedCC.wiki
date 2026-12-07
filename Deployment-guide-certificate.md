@@ -12,6 +12,8 @@
 
 > **This version (6.0) requires single-tenant Azure AD app registrations.** See [Single-tenant requirement](Single-tenant-requirement) for the full explanation and what it means if you're upgrading an older installation. The steps below already reflect this.
 
+> ⚠️ **Untested in this fork — community help wanted.** This certificate-based authentication path has not been verified end-to-end against the 6.0 modernization (the automated `deploy.ps1` path and the manual client-secret ARM path have both been tested live). If you deploy with certificates and run into issues, please open an issue or share what you find — it genuinely helps the next person following this guide.
+
 # Prerequisites
 The recommendation is to use [Deployment guide using powershell](Deployment-guide-powershell).
 
