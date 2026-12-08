@@ -58,6 +58,16 @@ az webapp deployment source show --name <your-web-app-name> --resource-group <yo
 
 A successful result shows `"repoUrl"` and `"branch"` populated (they were previously `null`). If you want to watch the build itself, `az webapp log deployment show --name <your-web-app-name> --resource-group <your-resource-group>` or the "Deployment Center → Logs" tab in the portal both work fine for monitoring — it's only the interactive *re-configuration* step that the current portal UI can't do cleanly for this template's deployment mechanism.
 
+#### Faster alternative: run it against all 4 apps at once with a script
+
+If you'd rather not run the CLI command separately for each affected resource (or you just want to pre-emptively sync all 4 apps without checking which ones show the red error first), this fork ships [`Deployment/Force-SourceControlSync.ps1`](https://github.com/pgriziotti/company-communicator-reloaded/blob/main/Deployment/Force-SourceControlSync.ps1), which wraps the same `deployment source config --manual-integration` calls shown above for the Web App and all three Function Apps in one idempotent script:
+
+```powershell
+.\Force-SourceControlSync.ps1 -ResourceGroupName <your-resource-group> -BaseResourceName <your-baseResourceName>
+```
+
+It derives all 4 resource names from `baseResourceName`, skips any resource that doesn't exist in the group (rather than erroring out), and is safe to re-run against apps that already synced successfully. Pass `-RepoUrl`/`-Branch` if you're deploying from a fork or a non-`main` branch.
+
 If you had to do this, you may not have received the **authorBotId**, **userBotId** and **appDomain** values at the end of the deployment. To find them, go to the "Configuration" section of your Web App.
 
 * **authorBotId:** This is the author Microsoft Application ID for the Company Communicator app. It can be found in the "AuthorAppId" field of your configuration e.g. 5630f8a2-c2a0-4cda-bdfa-c2fa87654321. For the following steps, it will be referred to as %authorBotId%.
