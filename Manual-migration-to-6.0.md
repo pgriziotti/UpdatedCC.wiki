@@ -1,0 +1,104 @@
+# Manual in-place migration to 6.0 (same tenant, keeping history)
+
+This page documents the **manual ARM re-deploy path** referenced from [Upgrading from an older version](Upgrade-path) for installations that can't (or shouldn't) use `deploy.ps1 -isUpgrade` directly — for example when you want full control over exactly what gets deleted and recreated, or when validating the migration step by step before trusting it to a script.
+
+**Goal of this procedure:** replace the compute/runtime layer of an existing Company Communicator installation with 6.0, while preserving:
+- The **Author app's message history** (sent/draft notifications, delivery stats) — lives in Table Storage.
+- The **recipients' Teams chat history** with the bot — lives in Teams/Skype backend, tied to the bot's Azure AD Application (client) ID, not to any Azure resource.
+- The **existing Teams app installations** on users' devices — so people don't have to reinstall the app after the migration.
+
+> ⚠️ **Read [Single-tenant requirement](Single-tenant-requirement) first.** If your existing app registrations are multitenant, convert them to single-tenant before starting this procedure — step 2 below assumes they already are.
+
+## Why order and naming matter — read this before doing anything
+
+Several resource names in the 6.0 ARM template (`Deployment/azuredeploy.json`) are **deterministic**, computed from parameters rather than freely chosen:
+
+| Resource | Name formula | Consequence |
+|---|---|---|
+| Storage account | `uniqueString(resourceGroup().id, baseResourceName)` | Same subscription + same resource group name + same `baseResourceName` → **same computed name every time**. This is what lets a redeploy "find" the existing storage account instead of creating a new empty one. |
+| Key Vault | `baseResourceName + "vault"` | Deterministic by name, but Key Vault has **soft-delete enabled** in this template. If you delete it, the name is reserved during the retention window and can't be reused until purged (and purge may be blocked entirely if the tenant enforces purge protection). |
+| Web App / Function Apps / Bot Service / Service Bus namespace | Directly `baseResourceName` (± suffix like `-function`) | Globally-unique Azure names; safe to delete and recreate with the same `baseResourceName`, they just need a few minutes to free up. |
+| Bot messaging endpoint | `https://<baseResourceName>.azurewebsites.net/api/messages/...` | **Not** related to any custom domain or Front Door — stays identical automatically as long as `baseResourceName` is reused. |
+| Front Door endpoint hostname (`appDomain` output) | Auto-assigned random suffix by the Front Door service itself | **Not deterministic** — recreating the Front Door endpoint gives you a brand-new hostname every time, even with the same `baseResourceName`. This is the one piece of config you cannot avoid updating post-migration. |
+
+This has two direct implications for the steps below:
+1. **Don't delete the Storage account.** Doing so throws away all message/delivery history and conversation references.
+2. **Don't delete the Key Vault either**, even though it's not explicitly called out as "data" — the soft-delete + possible purge-protection policy makes it unnecessarily risky to recreate. The redeploy will simply write new secret versions into it under the same deterministic secret names; no conflict.
+
+## Procedure
+
+### 1. Inventory — collect everything *before* deleting anything
+
+Do this first, against the **live, still-running** old installation:
+
+- ☐ **User app external ID** (the Teams catalog `id` field) — open the original `manifest.json` that was uploaded to Teams for the User app (from the zip package, if you still have it), or read it live: `GET https://graph.microsoft.com/v1.0/appCatalogs/teamsApps?$filter=externalId eq '<guid>'` isn't how you find it going the other way — instead read the app setting `UserAppExternalId` directly from the Web App's configuration (Configuration → Application settings), or open the installed app in Teams Admin Center → Manage apps and check its details.
+- ☐ **Author/User/Graph app registration Application (client) IDs** — Azure AD → App registrations. You're keeping these, just rotating secrets (step 2), so note them down for the ARM parameters.
+- ☐ **`baseResourceName`, resource group name, and subscription ID** of the existing deployment — these three values together determine the storage account name; get them exactly right (case-sensitive).
+- ☐ **Any customized `parameters.json` values** that aren't template defaults — company name, support URLs, `SupportedCultures`, feature flags, custom domain option, etc. — so the new deployment matches the old one's configuration, not just its infrastructure.
+- ☐ **Current Teams app package versions** (`manifest.json` → `version` field) for both apps, so you can bump them correctly in step 6.
+
+### 2. Rotate Azure AD app secrets
+
+For the Author, User, and Graph app registrations (the ones you just inventoried — **do not create new app registrations**):
+
+1. Azure AD → App registrations → open each app → Certificates & secrets → **+ New client secret**.
+2. Copy each new secret value immediately (shown once).
+3. You can leave the old secrets in place until the new deployment is confirmed working, then delete them — this gives you a rollback window without re-touching Azure AD.
+
+Because the Application (client) IDs don't change, the recipients' existing Teams conversations with the bot, and the Teams-side app installation state, are both untouched by this step.
+
+### 3. Delete the resources that are safe to replace
+
+In the resource group, delete:
+- Web App (`baseResourceName`)
+- Function Apps (`-prep-function`, `-function`, `-data-function`)
+- Both Bot Service resources (`baseResourceName`, `baseResourceName-author`)
+- Service Bus namespace (`baseResourceName`) — the queues are transient work queues, no history is stored there
+- App Service plan (hosting plan)
+- Application Insights component
+- Front Door profile/endpoint (its hostname will not survive anyway — see table above)
+
+**Do not delete:**
+- Storage account
+- Key Vault
+
+> If you ever do need to delete the Key Vault for some other reason, check first whether purge protection is enforced on it or by tenant policy (`az keyvault show --name <vault> --query properties.enablePurgeProtection`) — if it is, the name is unavailable for the full retention period (default 90 days) and this procedure's "same `baseResourceName`" trick won't work for the vault until that window passes.
+
+### 4. Redeploy the ARM template
+
+Deploy `azuredeploy.json` into the **same resource group**, with:
+- The **same `baseResourceName`** as the old installation (exact case match).
+- The **same `tenantId`**.
+- The rotated secrets and existing Application IDs from step 2.
+- All the customized `parameters.json` values you captured in step 1.
+
+The deployment will recompute the storage account name to the same value, find the existing resource, and treat it as an update rather than a new resource — same for the Key Vault. You'll hit the usual first-deploy quirks described in the [Deployment guide](Deployment-guide) (transient 503 on the Kudu source-control sync for the Web App and each Function App — fix with `az webapp/functionapp deployment source config ... --manual-integration`; possible tenant policy forcing `publicNetworkAccess: Disabled` on Storage/Key Vault — needs a policy exemption plus restarting all four apps, see [Troubleshooting](Troubleshooting)).
+
+### 5. Re-apply the Azure AD configuration that the ARM template can't touch
+
+The Front Door endpoint hostname is new (see table above). The ARM template automatically updates the Web App's own CORS allowed origins and its `AzureAd:ApplicationIdURI` app setting to match — **no action needed there**. What it does **not** touch is the actual Graph app registration object in Azure AD:
+
+1. Azure AD → App registrations → your Graph app → Expose an API → update the **Application ID URI** to `api://<new-appDomain>`, following the same order-of-operations as [Deployment guide, step 3](Deployment-guide#3-set-up-authentication-for-microsoft-graph-azure-ad-app) (`requestedAccessTokenVersion=2` must already be set from the original install — if the CLI update complains about it, re-set it before touching the identifier URI again).
+2. Confirm the redirect URI and pre-authorized Teams client app IDs are still present (they should be, since you didn't recreate the app registration).
+
+### 6. Repackage and update the Teams apps
+
+1. Regenerate both manifest packages (`manifest_users.json`, `manifest_authors.json`) with:
+   - The **same external `id`** (`UserAppExternalId`) for the User app — this is what makes Teams treat the upload as a version update of the already-installed app, not a new app.
+   - A **bumped `version`** number (Teams requires version to increase for catalog updates to take effect).
+   - The **new `appDomain`** (Front Door hostname) in `validDomains`, `configurationUrl`, `webApplicationInfo.resource`.
+2. In Teams Admin Center → Manage apps, upload the new package as an update to the existing catalog entries (not a new app) for both Author and User apps.
+3. Because the bot's Application (client) ID didn't change, already-installed users keep their existing conversation reference — no reinstall prompt, no lost chat history.
+
+### 7. Verification checklist
+
+- ☐ `/healthz` on the new Web App returns 200.
+- ☐ Author app loads without the generic "Ooops! An unexpected error..." screen (a sign of a broken Graph/token chain — see [Troubleshooting](Troubleshooting)).
+- ☐ Previously sent notifications are still visible in the Author app's message list (confirms Table Storage continuity).
+- ☐ Send a new test message to a small group that includes at least one previously-installed user and one brand-new user — confirm both receive it (the former via the preserved conversation reference, the latter via a fresh proactive install).
+- ☐ Cancel/export flows on an old notification still work (exercises the same Table Storage read path).
+
+## What this procedure does *not* preserve
+
+- **Service Bus queue contents** — if you migrate while a send is actually mid-flight (messages sitting in `company-communicator-prep`/`-data`/`-send`), those in-flight sends are lost. Wait for the queues to drain (or confirm nothing is actively sending) before step 3.
+- **Application Insights history** — the old telemetry/log data does not carry over since the component itself is deleted and recreated. If you need to keep it for audit purposes, export or note what you need before step 3.

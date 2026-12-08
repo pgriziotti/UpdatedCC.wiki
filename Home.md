@@ -26,6 +26,7 @@ The original template (and the community fork it is based on) was built on **.NE
 * [Single-tenant requirement (breaking change)](Single-tenant-requirement)
 * [Configuration reference](Configuration-reference)
 * [Upgrading from an older version](Upgrade-path)
+* [Manual in-place migration to 6.0 (same tenant, keeping history)](Manual-migration-to-6.0)
 * [Data stores](Data-stores)
 * [Known limitations](Known-limitations)
 * [Deployment guide](Deployment-guide)
