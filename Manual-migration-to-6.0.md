@@ -36,6 +36,8 @@ Do this first, against the **live, still-running** old installation:
 
   > You only need the **Application (client) IDs** here, not the existing secret values — the secrets are rotated from scratch in step 3, so the old ones become irrelevant and don't need to be saved anywhere.
 - ☐ **`baseResourceName`, resource group name, and subscription ID** of the existing deployment — these three values together determine the storage account name; get them exactly right (case-sensitive).
+
+  > Not sure what the exact `baseResourceName` value is? Read it straight off the **App Service plan**'s name in the resource group — unlike the Web App/Function Apps (which add suffixes like `-function`), the hosting plan is named with `baseResourceName` alone, unmodified. The Service Bus namespace and the bot (user) are also named exactly `baseResourceName`, so any of those work as a cross-check too.
 - ☐ **Any customized `parameters.json` values** that aren't template defaults — company name, support URLs, `SupportedCultures`, feature flags, custom domain option, etc. — so the new deployment matches the old one's configuration, not just its infrastructure.
 - ☐ **Current Teams app package versions** (`manifest.json` → `version` field) for both apps, so you can bump them correctly in step 7.
 
