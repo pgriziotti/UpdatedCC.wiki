@@ -103,7 +103,7 @@ To begin, you will need:
     
     - `proactivelyInstallUserApp`: If proactive app installation should be enabled. Default is true. If enabled, the application will proactively install the User bot for recipients.
     - `userAppExternalId`: Default value is 148a66bb-e83d-425a-927d-09f4299a9274. This is the external Id provided in the User app manifest.
-        > ⚠️ **Only safe to leave at the default if this is the first/only Company Communicator installation ever sideloaded in this Microsoft 365 tenant's Teams app catalog.** This value is independent of any Azure resource — it persists in Teams' app catalog even after you delete the resource group and app registrations of a previous installation. If a different (or even a previous, now-deleted) installation in this same tenant ever uploaded a User app package with this same default `id`, Teams will treat your new upload as an **update** to that old app registration instead of a new installation, and it will fail with `AppDefinitionUpdateNotPermitted` (see [Troubleshooting item 2](Troubleshooting#2-app-deployment-failure---roleassignmentupdatenotpermitted)) because the `botId` no longer matches. Generate a fresh GUID for this field whenever you're not 100% sure the tenant is clean of prior installations — the script itself has no way to check the Teams catalog for you (that would require additional Graph permissions it doesn't request), so this is a manual pre-deployment check only you can make.
+        > ⚠️ **Only safe to leave at the default if this is the first/only Company Communicator installation ever sideloaded in this Microsoft 365 tenant's Teams app catalog.** This value is independent of any Azure resource — it persists in Teams' app catalog even after you delete the resource group and app registrations of a previous installation. If a different (or even a previous, now-deleted) installation in this same tenant ever uploaded a User app package with this same default `id`, Teams will treat your new upload as an **update** to that old app registration instead of a new installation, and it will fail with `AppDefinitionUpdateNotPermitted` because the `botId` no longer matches. Generate a fresh GUID for this field whenever you're not 100% sure the tenant is clean of prior installations — the script itself has no way to check the Teams catalog for you (that would require additional Graph permissions it doesn't request), so this is a manual pre-deployment check only you can make.
     - `serviceBusWebAppRoleNameGuid`: Default value is `958380b3-630d-4823-b933-f59d92cdcada`. This **MUST** be the same `id` per app deployment.
    
         > **Note:** Make sure to keep the same values for an upgrade. Please change the role name GUIDs in case of another Company Communicator Deployment in same subscription.
@@ -126,16 +126,21 @@ To begin, you will need:
 
     - `gitRepoUrl` - The URL to the GitHub repository to deploy. Default value: [https://github.com/pgriziotti/UpdatedCC.git](https://github.com/pgriziotti/UpdatedCC.git)
     - `gitBranch` - The branch of the GitHub repository to deploy. Default value: `main`
-    - `appDisplayName` - The app (and bot) display name. Default value:Company Communicator.
+    - `appDisplayName` - The app (and bot) display name. Default value: Company Communicator.
     - `appDescription` - The app (and bot) description. Default value: Broadcast messages to multiple teams and people in one go.
     - `appIconUrl` - The link to the icon for the app. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Manifest/color.png](https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Manifest/color.png)
+    - `headerText` - The banner title text shown at the top of the compose tab. Default value: Company Communicator.
     - `headerLogoUrl` - The link to the logo shown in the compose tab header. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Source/CompanyCommunicator/ClientApp/src/assets/Images/mslogo.png](https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Source/CompanyCommunicator/ClientApp/src/assets/Images/mslogo.png)
 
     - `companyName` - The display name for the company.
     - `websiteUrl` - The https:// URL to you company's website. This link should take users to your company or product-specific landing page.
     - `privacyUrl` - The https:// URL to the company's privacy policy.
     - `termsOfUseUrl` - The https:// URL to the company's terms of use.
-    - `EnableSendToTeams` / `EnableSendToRosters` / `EnableSendToAllUsers` / `EnableSendToGroups` / `EnableSendToCsv` / `EnableExportReport` **[Optional, new in 6.0]**: Default value is `true` for all six. Set any of them to `false` to disable that specific audience-targeting option or the export-report feature for this deployment — see [New features in 6.0](https://github.com/pgriziotti/UpdatedCC/wiki/New-features-in-6.0) for details. Leaving them at the default `true` matches the behavior of every installation that predates these settings.
+    - `ImageUploadBlobStorage` **[Optional]**: Default value is `false`. Set to `true` to enable uploading images to Azure Blob Storage from the compose experience.
+    - `ImageUploadBlobStorageSasDurationHours` **[Optional]**: Default value is `1`. Only relevant if the previous setting is `true` — how long the generated SAS token for an uploaded image stays valid.
+    - `targetingEnabled` **[Optional, new in 6.0]**: Default value is `false`. Set to `true` to restrict senders to specific Teams channels configured by the `masterAdminUpns` users below.
+    - `masterAdminUpns` **[REQUIRED — no default value]**: A semicolon-delimited list of UPNs allowed to set up and configure targeting mode. ⚠️ **This field has no default and the ARM deployment will fail if left blank — even if you don't plan to use targeting mode.** A sensible value is to reuse the same UPNs as `senderUPNList`.
+    - `EnableSendToTeams` / `EnableSendToRosters` / `EnableSendToAllUsers` / `EnableSendToGroups` / `EnableSendToCsv` / `EnableExportReport` **[Optional, new in 6.0]**: Default value is `true` for all six. Set any of them to `false` to disable that specific audience-targeting option or the export-report feature for this deployment — see [New features in 6.0](New-features-in-6.0) for details. Leaving them at the default `true` matches the behavior of every installation that predates these settings.
 
 ---
 

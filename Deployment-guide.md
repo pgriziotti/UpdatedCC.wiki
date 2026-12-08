@@ -91,8 +91,6 @@ Register three Azure AD application in your tenant's directory: one for author b
 
     We recommend that you copy the values, we will need them later.
 
-    We recommend that you copy the values, we will need them later.
-
 ## 2. Deploy to your Azure subscription
 1. Click on the **Deploy to Azure** button below.
    
@@ -147,6 +145,12 @@ Register three Azure AD application in your tenant's directory: one for author b
     21. **DefaultCulture [Optional]**: By default the application uses `en-US` locale. You can choose the locale from the list, if you wish to use the app in different locale.Also, you may add/update the resources for other locales and update this configuration if desired.
     22. **SupportedCultures [Optional]**: This is the list of locales that application supports currently.You may add/update the resources for other locales and update this configuration if desired.
     23. **EnableSendToTeams / EnableSendToRosters / EnableSendToAllUsers / EnableSendToGroups / EnableSendToCsv / EnableExportReport [Optional, new in 6.0]**: Default value is `true` for all six. Set any of them to `false` to disable that specific audience-targeting option or the export-report feature for this deployment — see [New features in 6.0](New-features-in-6.0) for details. Leaving them at the default `true` matches the behavior of every installation that predates these settings.
+    24. **Header Text [Optional]**: Default value is `Company Communicator`. The banner title shown at the top of the app.
+    25. **Header Logo Url [Optional]**: Default value points at this fork's own logo asset. The link to the logo image shown in the banner. It must resolve to a PNG file.
+    26. **Image Upload Blob Storage [Optional]**: Default value is `false`. Set to `true` to enable uploading images to Azure Blob Storage from the compose experience.
+    27. **Image Upload Blob Storage Sas Duration Hours [Optional]**: Default value is `1`. Only relevant if the previous setting is `true` — how long the generated SAS token for an uploaded image stays valid.
+    28. **Targeting Enabled [Optional, new in 6.0]**: Default value is `false`. Set to `true` to restrict senders to specific Teams channels configured by the `Master Admin Upns` users below.
+    29. **Master Admin Upns [REQUIRED — no default value]**: A semicolon-delimited list of UPNs allowed to set up and configure targeting mode. ⚠️ **This field has no default and the template will refuse to deploy ("Purchase" stays blocked) if you leave it blank — even if you don't plan to use targeting mode.** A sensible value is to reuse the same UPNs as your Sender UPN List (next step).
 
     > **Note:** Make sure that the values are copied as-is, with no extra spaces. The template checks that GUIDs are exactly 36 characters.
 
@@ -164,7 +168,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 
 1. Wait for the deployment to finish. You can check the progress of the deployment from the "Notifications" pane of the Azure Portal. It may take **up to an hour** for the deployment to finish.
 
-    > If the deployment fails, see [this section](https://github.com/pgriziotti/UpdatedCC/wiki/Troubleshooting#1-code-deployment-failure) of the Troubleshooting guide.
+    > If the deployment fails, see [this section](Troubleshooting#1-code-deployment-failure) of the Troubleshooting guide.
 
 1. Once the deployment is successfully completed, go to the deployment's "Outputs" tab, and note down the follwing values. We will need them later.
     * **authorBotId:** This is the Microsoft Application ID for the Company Communicator app. For the following steps, it will be referred to as `%authorBotId%`.
@@ -177,7 +181,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 
 1. Note that you have the `%authorBotId%`, `%userBotId%` and `%appDomain%` values from the previous step (Step 2).
 
-    > If do not have these values, refer [this section](https://github.com/pgriziotti/UpdatedCC/wiki/Troubleshooting#2-forgetting-the-botId-or-appDomain) of the Troubleshooting guide for steps to get these values.
+    > If do not have these values, refer [this section](Troubleshooting#2-forgetting-the-botid-or-appdomain) of the Troubleshooting guide for steps to get these values.
 
 1. Go to **App Registrations** page [here](https://portal.azure.com/#blade/Microsoft_AAD_IAM/ActiveDirectoryMenuBlade/RegisteredApps) and open the Microsoft Graph Azure AD app you created (in Step 1) from the application list.
 
@@ -187,7 +191,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 
     1. Add a new entry to **Redirect URIs**:
         - **Type**: Web
-        - **Redirect URI**: Enter `https://%appDomain%/signin-simple-end` for the URL e.g. `https://appName.azurefd.net/signin-simple-end`
+        - **Redirect URI**: Enter `https://%appDomain%/signin-simple-end` for the URL e.g. `https://appName-ab12cd34ef.b01.azurefd.net/signin-simple-end`
 
     1. Under **Implicit grant**, check **ID tokens**.
 
@@ -211,7 +215,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 
 1. Back under **Manage**, click on **Expose an API**.
 
-    1. Click on the **Set** link next to **Application ID URI**, and change the value to `api://%appDomain%` e.g. `api://appName.azurefd.net`. If this fails with the identifier-URI error quoted above, go back and confirm the Manifest change above was saved, then retry.
+    1. Click on the **Set** link next to **Application ID URI**, and change the value to `api://%appDomain%` e.g. `api://appName-ab12cd34ef.b01.azurefd.net`. If this fails with the identifier-URI error quoted above, go back and confirm the Manifest change above was saved, then retry.
 
     1. Click **Save** to commit your changes.
 
@@ -277,9 +281,10 @@ Continuing from the Microsoft Graph Azure AD app registration page where we ende
     * Click on **Add Permissions** to commit your changes.
 
     ![Azure AD API permissions](images/multitenant_app_permissions_1.png)
+    *(This "Add a permission" picker screen looks identical regardless of single- vs multi-tenant app registration — the filename is a leftover from the pre-6.0 guide, not a sign you're on the wrong screen.)*
     ![Azure AD API permissions - final configured permissions](images/single_tenant_api_permissions.png)
 
-    > Please refer to [Solution overview](https://github.com/pgriziotti/UpdatedCC/wiki/Solution-overview#microsoft-graph-api) for more details about the above permissions.
+    > Please refer to [Solution overview](Solution-overview) for more details about the above permissions.
 
 4. If you are logged in as the Global Administrator, click on the “Grant admin consent for %tenant-name%” button to grant admin consent, else inform your Admin to do the same through the portal.
    <br/>
@@ -305,13 +310,13 @@ Create two Teams app packages: one to be installed to an Authors team and other 
     * `developer.privacyUrl`
     * `developer.termsOfUseUrl`
 
-1. Change the `<<appDomain>>` placholder in the configurationUrl setting to be the `%appDomain%` value e.g. "`https://appName.azurefd.net/configtab`".
+1. Change the `<<appDomain>>` placholder in the configurationUrl setting to be the `%appDomain%` value e.g. "`https://appName-ab12cd34ef.b01.azurefd.net/configtab`".
 
 1. Change the `<<botId>>` placeholder in the botId setting to be the `%authorBotId%` value - this is your author Azure AD application's ID from above. This is the same GUID that you entered in the template under "Author Client ID". Please note that there are two places in the manifest (for authors) where you will need to update Bot ID.
 
-1. Change the `<<appDomain>>` placeholder in the validDomains setting to be the `%appDomain%` value e.g. "`appName.azurefd.net`".
+1. Change the `<<appDomain>>` placeholder in the validDomains setting to be the `%appDomain%` value e.g. "`appName-ab12cd34ef.b01.azurefd.net`".
 
-1. Change the `<<botId>>` placeholder in the id setting of the webApplicationInfo section to be the `%authorBotId%` value. Change the `<<appDomain>>` placeholder in the resource setting of the webApplicationInfo section to be the `%appDomain%` value e.g. "`api://appName.azurefd.net`".
+1. Change the `<<botId>>` placeholder in the id setting of the webApplicationInfo section to be the `%authorBotId%` value. Change the `<<appDomain>>` placeholder in the resource setting of the webApplicationInfo section to be the `%appDomain%` value e.g. "`api://appName-ab12cd34ef.b01.azurefd.net`".
 
 1. Copy the `manifest_authors.json` file to a file named `manifest.json`.
 

@@ -90,7 +90,7 @@ Either register a new Microsoft Azure AD application or delete the bot registrat
 ## 4. Proactive app installation is not working
 If proactive app installation for a user is not working as expected, make sure you have performed the following:
 
-1. Grant Admin consent to the application for all the graph permissions mentioned [here](https://github.com/OfficeDev/microsoft-teams-company-communicator-app/wiki/Deployment-guide#4-add-permissions-to-your-app).
+1. Grant Admin consent to the application for all the graph permissions mentioned in [Deployment guide](Deployment-guide).
 2. "ProactivelyInstallUserApp" configuration is enabled (set to "true") for the web app and the prep-function.
 3. "UserAppExternalId" configuration matches with the User app Id (in the Teams App manifest) for the web app.
 4. [Upload](https://docs.microsoft.com/en-us/microsoftteams/tenant-apps-catalog-teams) the User app to your tenant's app catalog so that it is available for everyone in your tenant to install.
@@ -99,12 +99,16 @@ If proactive app installation for a user is not working as expected, make sure y
 If you encounter the following error message while deploying with the PowerShell script. This is expected and the script will recover from this failure automatically.
 ![Screenshot of ARM template deployment timeout](images/ARM-Deployment-Timeout.png)
 
-## 6. Unable to sign-in after upgrading the Company Communicator from a version prior to v4.
+## 6. Unable to sign-in after upgrading the Company Communicator from a version prior to v4 (legacy — predates this fork)
+> **Historical note:** this fork (`pgriziotti/UpdatedCC`) starts from the upstream community fork's v5.31 baseline, now modernized to 6.0 — it never shipped a v3/pre-v4 version, so this item cannot apply to any installation deployed from this repository. It's kept only because it was inherited from the original upstream wiki, in case it's still relevant to someone upgrading a much older, non-fork installation.
+
 Go to the tenant where app is installed and open **Enterprise Applicationss** page [here](https://portal.azure.com/#blade/Microsoft_AAD_IAM/ActiveDirectoryMenuBlade/EnterpriseApps) and search for the app you created in Company Communicator v3.
 1. Under **Manage**, click on **Properties** and then **Delete**.
 ![Remove app registration](images/remove_registration.png)
 
-## 7. When upgrading Company Commmunicator from a version prior to v4, please ensure that the **users** app is installed in the teams to send messages to the team or its members.
+## 7. When upgrading Company Commmunicator from a version prior to v4, please ensure that the **users** app is installed in the teams to send messages to the team or its members. (legacy — predates this fork)
+> Same historical caveat as item 6 above — not applicable to installations deployed from this fork.
+
 Install the **User** app (the `company-communicator-users.zip` package) to the teams that will be the target audience.
 
 ## 8. "Failed to add identifier URI" when setting the Application ID URI (manual ARM deployment)
@@ -197,7 +201,7 @@ Verified live on a real failed deployment: both the Web App and the affected Key
 > ```
 > Run this for all 4 apps — every row must say `Resolved`, not `AccessToKeyVaultDenied`, before considering the fix complete.
 
-> **Note:** `main.bicep`/`azuredeploy.json` already explicitly declare `publicNetworkAccess: 'Enabled'` on the storage account and Key Vault, so in tenants **without** this kind of governance policy, the deployment works correctly out of the box with no manual steps at all. This fix is only needed in governed tenants where a management-group policy overrides that setting after the fact.
+> **Note:** `azuredeploy.json`/`azuredeploywithcert.json` already explicitly declare `publicNetworkAccess: 'Enabled'` on the storage account and Key Vault, so in tenants **without** this kind of governance policy, the deployment works correctly out of the box with no manual steps at all. This fix is only needed in governed tenants where a management-group policy overrides that setting after the fact.
 
 ## 10. How to read Application Insights logs to diagnose issues like these yourself
 
@@ -379,4 +383,4 @@ az webapp restart --name <webAppName> --resource-group <resourceGroup>
 No code change is needed and this is not a template bug — it is an expected consequence of using an in-memory (rather than distributed, e.g. Redis) token cache for a single-instance deployment. If you routinely grant Graph consent *after* already testing the app once, get in the habit of restarting the Web App afterwards to avoid hitting this.
 
 # Didn't find your problem here?
-Please report the issue [here](https://github.com/OfficeDev/microsoft-teams-company-communicator-app/issues/new)
+Please report the issue [here](https://github.com/pgriziotti/UpdatedCC/issues/new)

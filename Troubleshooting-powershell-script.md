@@ -44,8 +44,8 @@ To avoid automate sync issue the current user should have admin privilege.
 
 The apps created by this app template requires an admin consent for below graph permission so it can operate correctly.
 * AppCatalog.Read.All (Delegated)
-* Group.Read.All (Delegated)
-* Group.Read.All (Application)
+* GroupMember.Read.All (Delegated)
+* GroupMember.Read.All (Application)
 * TeamsAppInstallation.ReadWriteForUser.All (Application)
 * User.Read.All (Delegated)
 * User.Read (Application)

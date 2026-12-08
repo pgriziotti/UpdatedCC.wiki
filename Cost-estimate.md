@@ -1,11 +1,21 @@
 ## Assumptions
 
+> ⚠️ **This entire page is stale.** All prices below were taken on 19 October 2020 — over 6 years
+> before this fork's 6.0 release — and predate the migration to Azure Front Door **Standard**
+> (which bills differently from classic Front Door's per-routing-rule model referenced below),
+> the move to .NET 8 isolated-worker Functions, and current SKU pricing in general. Treat every
+> dollar figure on this page as illustrative only, not a real cost estimate. Use the
+> [Azure Pricing Calculator](https://azure.com/e/c3bb51eeb3284a399ac2e9034883fcfa) (linked again
+> below) for current numbers, and price Front Door Standard separately using its own
+> [pricing page](https://azure.microsoft.com/en-us/pricing/details/frontdoor/) — it is not billed
+> per "routing rule" the way classic Front Door was.
+
 The estimate below assumes:
 * 1000 users in the tenant
 * 1 message sent to all users each week (~5/month)
 * Administrator opts to create a custom domain name and obtain an SSL certificate for the site. 
     * When purchased through Azure, this is *typically* ~$12 for a domain name, and $75/year for the SSL certificate.
-    * If you choose to use Azure Front Door, that adds a monthly cost of $46 (for 2 routing rules + minimal bandwidth consumption).
+    * If you choose to use Azure Front Door, that adds a monthly cost (illustrative figure only, see the staleness warning above — the cost tables below use $100/month for this).
 
 > The template defaults to using Azure Front Door, to reduce the cost of trying out and experimenting with the template, rather than requiring you to get a custom domain outright. For instance, you can run your instance for a few days, then turn off the services, and only pay for your actual Azure usage when the services were on.
 
@@ -63,7 +73,7 @@ Use the [Azure Pricing Calculator](https://azure.com/e/c3bb51eeb3284a399ac2e9034
 Resource                                    | Tier          | Load              | Monthly price
 ---                                         | ---           | ---               | --- 
 Storage account (Table)                     | Standard_LRS  | < 1GB data, 45000 operations | $0.045 + $0.01 = $0.05
-Bot Channels Registration                   | F0            | N/A               | Free
+Azure Bot (Microsoft.BotService/botServices)                   | F0            | N/A               | Free
 App Service Plan                            | S2            | 744 hours         | $146
 App Service (Bot + Tab)                     | -             |                   | (charged to App Service Plan) 
 Azure Function                              | Dedicated     | 10000 executions   | (free up to 1 million executions)
@@ -116,7 +126,7 @@ Use the [Azure Pricing Calculator](https://azure.com/e/c3bb51eeb3284a399ac2e9034
 Resource                                    | Tier          | Load              | Monthly price
 ---                                         | ---           | ---               | --- 
 Storage account (Table)                     | Standard_LRS  | < 3GB data, 9M operations | $0.14 + $0.32 = $0.46
-Bot Channels Registration                   | F0            | N/A               | Free
+Azure Bot (Microsoft.BotService/botServices)                   | F0            | N/A               | Free
 App Service Plan                            | S2            | 744 hours         | $146
 App Service (Bot + Tab)                     | -             |                   | (charged to App Service Plan) 
 Azure Function                              | Dedicated     | 1M executions     | (free up to 1 million executions)
@@ -168,7 +178,7 @@ Use the [Azure Pricing Calculator](https://azure.com/e/c3bb51eeb3284a399ac2e9034
 Resource                                    | Tier          | Load              | Monthly price
 ---                                         | ---           | ---               | --- 
 Storage account (Table)                     | Standard_LRS  |  < 6GB data, 18M operations | $0.27 + $0.65 = $0.92
-Bot Channels Registration                   | F0            | N/A               | Free
+Azure Bot (Microsoft.BotService/botServices)                   | F0            | N/A               | Free
 App Service Plan                            | S2            | 744 hours         | $146
 App Service (Bot + Tab)                     | -             |                   | (charged to App Service Plan) 
 Azure Function                              | Dedicated     | 2M executions     | $5.80 
