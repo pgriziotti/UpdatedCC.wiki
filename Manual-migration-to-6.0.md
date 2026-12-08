@@ -1,5 +1,9 @@
 # Manual in-place migration to 6.0 (same tenant, keeping history)
 
+> # 🛑 MEGA DISCLAIMER — READ THIS FIRST
+>
+> **This procedure replaces your application's code with this fork's (`pgriziotti/company-communicator-reloaded`) 6.0 codebase.** If your existing installation has any custom modifications — custom code, a patched template, custom features, anything beyond stock configuration parameters — **all of it is lost** the moment the Web App/Function Apps are redeployed from this repo. There is no merge; the old code is simply replaced. Only your **data** (Table Storage) and your **Teams app identity/installation state** survive, because the Storage account, Key Vault, and app registrations are deliberately preserved. See the full explanation on [Upgrading from an older version](Upgrade-path). If your installation is customized and you need to keep those customizations, **stop and port them onto this fork's codebase first** — this procedure does not do that for you.
+
 This page documents the **manual ARM re-deploy path** referenced from [Upgrading from an older version](Upgrade-path) for installations that can't (or shouldn't) use `deploy.ps1 -isUpgrade` directly — for example when you want full control over exactly what gets deleted and recreated, or when validating the migration step by step before trusting it to a script.
 
 **Goal of this procedure:** replace the compute/runtime layer of an existing Company Communicator installation with 6.0, while preserving:

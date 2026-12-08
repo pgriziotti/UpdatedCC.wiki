@@ -1,5 +1,15 @@
 # Upgrading from an older version
 
+> # 🛑 MEGA DISCLAIMER — READ THIS FIRST
+>
+> **This migration replaces your application's code and infrastructure templates with this fork's (`pgriziotti/company-communicator-reloaded`) 6.0 codebase.** If your existing installation has **any custom modifications** — custom code changes, a forked/patched template, custom branding baked into the source rather than just config parameters, extra features someone added for you, custom Azure resources wired in by hand, anything that isn't stock Microsoft/Cristiano's-fork behavior — **all of that is lost** the moment the Web App and Function Apps are redeployed from this repository's `main` branch. There is no merge, no diff, no "keep my changes" option: the old code is simply replaced.
+>
+> **What survives the migration:** your **data** (Table Storage: message/delivery history, groups, team/user cache) and your **Teams app identity/installation state** for the User app (because the Storage account, Key Vault, and app registrations are deliberately preserved — see [Manual in-place migration to 6.0](Manual-migration-to-6.0)).
+>
+> **What does NOT survive:** any custom code, custom template changes, or custom infrastructure specific to your old installation. If you're not sure whether your installation has custom modifications, **find out before you start** — ask whoever built/maintains it, or diff your deployed source against the original upstream template it was based on. Once you redeploy, there is no way to get a customized old version back except from your own backups/source control, if you have any.
+>
+> If your installation is customized and you need to keep those customizations, **do not follow this migration as-is** — you'll need to port your customizations onto this fork's 6.0 codebase first (a separate, code-level effort, not something this migration procedure covers), and only then deploy.
+
 If you already have a Company Communicator installation running on the older stack (.NET Core 3.1/.NET 6, classic in-process Azure Functions, legacy Graph/Bot Builder SDKs — whether from the original Microsoft template or from Cristiano's community fork), that installation is not broken today, but it is running on components Azure is actively retiring. At some point a routine Azure-side change (a Functions runtime deprecation, a storage SDK removal, an Azure AD module sunset) will break it with no warning.
 
 ## There is now a tested, documented upgrade path — via manual ARM deployment
