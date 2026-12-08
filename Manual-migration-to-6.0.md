@@ -48,6 +48,7 @@ Do this first, against the **live, still-running** old installation:
 - ☐ **Image upload / targeting mode settings**, read from the Web App → Configuration → Application settings **before you delete it in step 4** (they're only visible there, not recoverable afterward):
   - `ImageUploadBlobStorage` (bool) and `ImageUploadBlobStorageSasDurationHours` (int)
   - `TargetingEnabled` (bool) and, if `true`, `MasterAdminUpns` (semicolon-delimited UPN list)
+  - `AuthorizedCreatorUpns` — this is the **Sender UPN List** ARM parameter. It's a semicolon-delimited list of email addresses (the people authorized to send messages from the Author app), **not a secret** — don't confuse it with any of the client secrets you're also rotating in step 3.
 - ☐ **Current Teams app package versions** (`manifest.json` → `version` field) for both apps, so you can bump them correctly in step 7.
 
 ### 2. Convert the app registrations to single-tenant (if they aren't already)
