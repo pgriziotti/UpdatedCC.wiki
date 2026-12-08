@@ -39,6 +39,7 @@ Do this first, against the **live, still-running** old installation:
 - ☐ **Author/User/Graph app registration Application (client) IDs** — Azure AD → App registrations. You're keeping these, just converting to single-tenant if needed and rotating secrets (steps 2-3), so note them down for the ARM parameters.
 
   > You only need the **Application (client) IDs** here, not the existing secret values — the secrets are rotated from scratch in step 3, so the old ones become irrelevant and don't need to be saved anywhere.
+- ☐ **Tenant Id** — Azure AD → App registrations → open any of the three apps → **Overview** page → **Directory (tenant) ID** field. You'll have this screen open anyway in step 2 (converting to single-tenant), so grab it at the same time.
 - ☐ **`baseResourceName`, resource group name, and subscription ID** of the existing deployment — these three values together determine the storage account name; get them exactly right (case-sensitive).
 
   > Not sure what the exact `baseResourceName` value is? Read it straight off the **App Service plan**'s name in the resource group — unlike the Web App/Function Apps (which add suffixes like `-function`), the hosting plan is named with `baseResourceName` alone, unmodified. The Service Bus namespace and the bot (user) are also named exactly `baseResourceName`, so any of those work as a cross-check too.
