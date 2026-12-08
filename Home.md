@@ -1,5 +1,7 @@
 # Company Communicator 6.0 — Modernized Edition
 
+![Company Communicator Reloaded](images/company-communicator-reloaded-banner.png)
+
 **This fork (`pgriziotti/company-communicator-reloaded`) is a from-scratch infrastructure and runtime modernization of the community Company Communicator template originally maintained by [cristianoag](https://github.com/cristianoag/microsoft-teams-apps-company-communicator).**
 
 Company Communicator is a custom Teams app that lets corporate communications teams create and send targeted messages to large numbers of employees, right inside Microsoft Teams — reaching people where they already collaborate. Typical scenarios: company-wide announcements, HR/onboarding campaigns, safety/compliance broadcasts, executive updates, learning & development nudges.
