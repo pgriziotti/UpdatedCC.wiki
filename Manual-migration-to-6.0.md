@@ -80,6 +80,41 @@ In the resource group, delete:
 
 > If you ever do need to delete the Key Vault for some other reason, check first whether purge protection is enforced on it or by tenant policy (`az keyvault show --name <vault> --query properties.enablePurgeProtection`) — if it is, the name is unavailable for the full retention period (default 90 days) and this procedure's "same `baseResourceName`" trick won't work for the vault until that window passes.
 
+#### If you accidentally deleted the Key Vault (or an app registration) — purging soft-deleted resources
+
+Two resource types in this procedure have soft-delete behavior, and knowing how to check/purge them matters if a mistake happens during step 4:
+
+**Key Vault** — deleting it does **not** free up the name immediately; it lands in a soft-deleted state.
+
+```powershell
+# List soft-deleted key vaults in the subscription
+az keyvault list-deleted -o table
+
+# Check whether purge protection is blocking you (if true, you must wait out the retention window — no purge possible)
+az keyvault show-deleted --name <vaultName> --query properties.purgeProtectionEnabled -o tsv
+
+# If purge protection is false/not set, permanently delete it and free the name immediately
+az keyvault purge --name <vaultName> --location <region>
+
+# Alternative: if you'd rather keep its history than free the name, recover it instead
+az keyvault recover --name <vaultName>
+```
+
+**Azure AD app registrations** — these should **never** be deleted in this procedure (only secrets are rotated — see step 3), but if one is deleted by mistake, it also lands in a soft-deleted/recoverable state for a limited window (this project already hit this once, with 13 soft-deleted app registrations needing a purge during an earlier from-scratch install — see [Troubleshooting](Troubleshooting)).
+
+```powershell
+# List soft-deleted applications (requires Application.ReadWrite.All or Directory.ReadWrite.All)
+az rest --method GET --url "https://graph.microsoft.com/v1.0/directory/deletedItems/microsoft.graph.application"
+
+# Restore one instead of purging — this is almost always what you want here, since it keeps the same Application (client) ID
+az rest --method POST --url "https://graph.microsoft.com/v1.0/directory/deletedItems/{object-id}/restore"
+
+# Only if you deliberately want it gone for good (frees up the name/identifierUris immediately)
+az rest --method DELETE --url "https://graph.microsoft.com/v1.0/directory/deletedItems/{object-id}"
+```
+
+> Restoring an app registration brings back the same `appId` (Application/client ID) and its existing Service Principal, which is exactly what you want if you deleted it by accident mid-migration — recreating it from scratch instead would issue a **new** `appId` and break the "same bot identity" continuity this whole procedure is designed to preserve.
+
 ### 5. Redeploy the ARM template
 
 Deploy `azuredeploy.json` into the **same resource group**, with:
