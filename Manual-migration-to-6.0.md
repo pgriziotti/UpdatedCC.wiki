@@ -117,9 +117,15 @@ az rest --method DELETE --url "https://graph.microsoft.com/v1.0/directory/delete
 
 ### 5. Redeploy the ARM template
 
-Deploy `azuredeploy.json` into the **same resource group**, with:
-- The **same `baseResourceName`** as the old installation (exact case match).
-- The **same `tenantId`**.
+Click the button below to open the Azure Portal's template deployment page, pre-loaded with `azuredeploy.json` and a form for all its parameters:
+
+[![Deploy to Azure](https://raw.githubusercontent.com/wiki/pgriziotti/company-communicator-reloaded/images/deploybutton.png)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fpgriziotti%2Fcompany-communicator-reloaded%2Fmain%2FDeployment%2Fazuredeploy.json)
+
+On the "Basics" screen, under **Resource group**, select **Select existing** and pick the resource group that still holds your Storage account and Key Vault (the one you deleted everything else from in step 4) — do **not** create a new resource group here.
+
+Then fill in the parameters:
+- **Base Resource Name**: the **same `baseResourceName`** as the old installation (exact case match — see the tip in step 1 for where to read it from).
+- **Tenant Id**: the **same `tenantId`** as before.
 - The rotated secrets and existing Application IDs from steps 2-3.
 - All the customized `parameters.json` values you captured in step 1.
 
