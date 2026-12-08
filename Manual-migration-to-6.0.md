@@ -47,7 +47,9 @@ Do this first, against the **live, still-running** old installation:
 - ☐ **Any customized `parameters.json` values** that aren't template defaults — company name, support URLs, `SupportedCultures`, feature flags, custom domain option, etc. — so the new deployment matches the old one's configuration, not just its infrastructure.
 - ☐ **Image upload / targeting mode settings**, read from the Web App → Configuration → Application settings **before you delete it in step 4** (they're only visible there, not recoverable afterward):
   - `ImageUploadBlobStorage` (bool) and `ImageUploadBlobStorageSasDurationHours` (int)
-  - `TargetingEnabled` (bool) and, if `true`, `MasterAdminUpns` (semicolon-delimited UPN list)
+  - `TargetingEnabled` (bool) and `MasterAdminUpns` (semicolon-delimited UPN list).
+
+    > ⚠️ `MasterAdminUpns`/**Master Admin Upns** is a **required** ARM parameter (the template has no default for it) — you must fill it in on the deployment form regardless of whether `TargetingEnabled` is `true` or `false`, otherwise the deployment is rejected at validation. If the old installation already has targeting mode configured, read its current value from the Web App's `MasterAdminUpns` application setting before deleting it. If it isn't configured (or the setting is empty), reuse the same value you're using for **Sender UPN List**/`AuthorizedCreatorUpns` — a sensible default per the template's own parameter description.
   - `AuthorizedCreatorUpns` — this is the **Sender UPN List** ARM parameter. It's a semicolon-delimited list of email addresses (the people authorized to send messages from the Author app), **not a secret** — don't confuse it with any of the client secrets you're also rotating in step 3.
 - ☐ **Current Teams app package versions** (`manifest.json` → `version` field) for both apps, so you can bump them correctly in step 7.
 
@@ -138,6 +140,7 @@ Then fill in the parameters:
 - **Tenant Id**: the **same `tenantId`** as before.
 - The rotated secrets and existing Application IDs from steps 2-3.
 - All the customized `parameters.json` values you captured in step 1.
+- **Master Admin Upns**: required — the form will reject an empty value regardless of whether Targeting mode is enabled. See step 1 for where to source it.
 - The **11 "...RoleNameGuid" parameters** (`serviceBusWebAppRoleNameGuid`, `serviceBusPrepFuncRoleNameGuid`, `serviceBusSendFuncRoleNameGuid`, `serviceBusDataFuncRoleNameGuid`, `storageAccountWebAppRoleNameGuid`, `storageAccountPrepFuncRoleNameGuid`, `storageAccountDataFuncRoleNameGuid`, `keyVaultWebAppRoleNameGuid`, `keyVaultPrepFuncRoleNameGuid`, `keyVaultSendFuncRoleNameGuid`, `keyVaultDataFuncRoleNameGuid`): **generate 11 fresh GUIDs** for these (e.g. via [guidgenerator.com](https://guidgenerator.com/)) instead of leaving the template's defaults. These are just unique names for RBAC role-assignment objects, not identity-critical values — but the template's hardcoded defaults may already be in use on your **surviving** Storage account and Key Vault from the original deployment (pointing at the old, now-deleted Web App/Function App managed identities). Reusing the same GUID to re-point an existing role assignment to a *different* principal is rejected by Azure as a conflict, so fresh GUIDs sidestep the problem entirely.
 
   > Don't confuse these with the User app external ID / Author app catalog ID from step 1 — those are the opposite case: identity values you must **keep unchanged** for Teams continuity. The 11 RoleNameGuid parameters are the only values in this whole procedure that should be deliberately regenerated.
