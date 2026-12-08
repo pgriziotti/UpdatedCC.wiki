@@ -31,7 +31,14 @@ This has two direct implications for the steps below:
 
 Do this first, against the **live, still-running** old installation:
 
-- ☐ **User app external ID** (the Teams catalog `id` field) — open the original `manifest.json` that was uploaded to Teams for the User app (from the zip package, if you still have it), or read it live: `GET https://graph.microsoft.com/v1.0/appCatalogs/teamsApps?$filter=externalId eq '<guid>'` isn't how you find it going the other way — instead read the app setting `UserAppExternalId` directly from the Web App's configuration (Configuration → Application settings), or open the installed app in Teams Admin Center → Manage apps and check its details.
+- ☐ **User app external ID** (`UserAppExternalId` ARM parameter / the Teams catalog app's `id` field in its manifest) — three ways to find it, in order of preference:
+  1. If you still have the original `manifest_users.json` or the uploaded zip package, read the top-level `"id"` field directly.
+  2. If the Web App resource still exists (do this *before* step 4 deletes it): Configuration → Application settings → `UserAppExternalId`.
+  3. From Teams Admin Center → **Manage apps**, search for the installed User app, open it, and copy the **App ID** shown on its details page — this is the Teams catalog `externalId`, which is the same GUID as `UserAppExternalId`. This is the only option left if you've already deleted the Web App without checking option 2 first.
+- ☐ **App display name** (`appDisplayName` ARM parameter — only affects the Bot Service resources' display name, not a continuity-critical value, but worth matching for consistency). Sources, in order of preference:
+  1. The original Teams manifest's `name.short` field, if you still have it — this is what end users actually saw, the most faithful source.
+  2. Teams Admin Center → Manage apps → the installed app's "Name" field.
+  3. The Azure AD app registration display names themselves: this template names them `"<appDisplayName> User"`/`"<appDisplayName> Author"`, so strip the trailing "User"/"Author" suffix from whichever app registration name you see to get the original `appDisplayName`.
 - ☐ **Author/User/Graph app registration Application (client) IDs** — Azure AD → App registrations. You're keeping these, just converting to single-tenant if needed and rotating secrets (steps 2-3), so note them down for the ARM parameters.
 
   > You only need the **Application (client) IDs** here, not the existing secret values — the secrets are rotated from scratch in step 3, so the old ones become irrelevant and don't need to be saved anywhere.
