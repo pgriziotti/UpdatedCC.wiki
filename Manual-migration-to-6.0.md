@@ -165,9 +165,18 @@ The deployment will recompute the storage account name to the same value, find t
 
 ### 6. Re-apply the Azure AD configuration that the ARM template can't touch
 
-The Front Door endpoint hostname is new (see table above). The ARM template automatically updates the Web App's own CORS allowed origins and its `AzureAd:ApplicationIdURI` app setting to match — **no action needed there**. What it does **not** touch is the actual Graph app registration object in Azure AD:
+The Front Door endpoint hostname is **usually** new (see table above) — but not always: if you redeploy soon after deleting the old Front Door profile, Azure sometimes reuses the exact same generated hostname. Either way, check it rather than assume:
 
-1. Azure AD → App registrations → your Graph app → Expose an API → update the **Application ID URI** to `api://<new-appDomain>`, following the same order-of-operations as [Deployment guide, step 3](Deployment-guide#3-set-up-authentication-for-microsoft-graph-azure-ad-app) (`requestedAccessTokenVersion=2` must already be set from the original install — if the CLI update complains about it, re-set it before touching the identifier URI again).
+- **Where to find the current `appDomain`/Front Door hostname:**
+  1. Easiest: Azure Portal → your resource group → the **Front Door and CDN profile** (named `baseResourceName`) → **Endpoint manager** → open the endpoint (also named `baseResourceName`) → copy its **Endpoint hostname** (looks like `<baseResourceName>-xxxxxxxxxxxxxxxx.b01.azurefd.net`).
+  2. Or read it straight from the Web App: Configuration → Application settings → `AzureAd:ApplicationIdURI` — strip the `api://` prefix to get the hostname. The ARM template sets this automatically on every deploy, so it always reflects the current endpoint.
+  3. Or, if you have the deployment's own outputs handy: the ARM template's `appDomain` output returns exactly this value — visible on the deployment's "Outputs" tab in the portal, or via `az deployment group show -g <rg> -n <deploymentName> --query properties.outputs.appDomain.value -o tsv`.
+
+The ARM template automatically updates the Web App's own CORS allowed origins and its `AzureAd:ApplicationIdURI` app setting to match — **no action needed there**. What it does **not** touch is the actual Graph app registration object in Azure AD:
+
+1. Azure AD → App registrations → your Graph app → **Expose an API** → check the **Application ID URI**. Compare it against the `appDomain` you just found above.
+   - **If it already matches** `api://<appDomain>` (e.g. the hostname was reused, as above) — nothing to do, skip to step 2.
+   - **If it doesn't match** (a genuinely new hostname) — update it, following the same order-of-operations as [Deployment guide, step 3](Deployment-guide#3-set-up-authentication-for-microsoft-graph-azure-ad-app) (`requestedAccessTokenVersion=2` must already be set from the original install — if the CLI update complains about it, re-set it before touching the identifier URI again).
 2. Confirm the redirect URI and pre-authorized Teams client app IDs are still present (they should be, since you didn't recreate the app registration).
 
 ### 7. Repackage and update the Teams apps
