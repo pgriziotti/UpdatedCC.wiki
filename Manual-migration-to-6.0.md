@@ -212,7 +212,7 @@ The User and Author apps need **different treatment** here — the User app's hi
    - The **new `appDomain`** (Front Door hostname) in `validDomains`, `configurationUrl`, `webApplicationInfo.resource`.
 
    > Easiest way to answer the wizard's prompts without hunting through step 1's notes again: open **Teams Admin Center → Manage apps**, search for the installed User app, and open its details page — the current `id` and other fields are visible right there, already applied to the live installation.
-2. In Teams Admin Center → Manage apps, upload the new package as an **update** to the existing catalog entry (not a new app).
+2. Upload the update: **Teams Admin Center → Manage apps** → search for the Company Communicator User app → open its details page → click **Upload** (or **Update**, depending on the Admin Center version) and select the new `.zip` package. Uploading against the existing catalog entry (rather than "Upload new app") is what makes Teams treat it as an update instead of creating a second, duplicate app.
 3. Because the bot's Application (client) ID didn't change, already-installed users keep their existing conversation reference — no reinstall prompt, no lost chat history.
 
 **Author app:**
