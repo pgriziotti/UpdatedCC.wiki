@@ -145,7 +145,21 @@ Then fill in the parameters:
 
   > Don't confuse these with the User app external ID / Author app catalog ID from step 1 — those are the opposite case: identity values you must **keep unchanged** for Teams continuity. The 11 RoleNameGuid parameters are the only values in this whole procedure that should be deliberately regenerated.
 
+  > ⚠️ **These 11 parameters don't cover every role assignment in the template.** Eight more Storage-account role assignments (`StorageBlobDataContributor`/`StorageQueueDataContributor`/`StorageTableDataContributor` for the Web App and three Function Apps) are named with a non-parametrized `guid(resourceId(...))` expression instead — there's no form field for these, so fresh GUIDs can't be supplied for them. If your old Web App/Function Apps were deleted (as in step 4), these 8 assignments are **still pointing at the old, now-nonexistent managed identities**, and the deployment will fail on them with `RoleAssignmentUpdateNotPermitted`. See "If the deployment fails with RoleAssignmentUpdateNotPermitted" right below.
 - The **six "Enable..." feature-flag parameters** (`EnableSendToTeams`, `EnableSendToRosters`, `EnableSendToAllUsers`, `EnableSendToGroups`, `EnableSendToCsv`, `EnableExportReport`): leave these at their default `true` for this deployment, even if your old installation had some of them turned off. Re-apply your actual values **after** the deployment finishes, directly on the Web App — Azure Portal → your Web App (`baseResourceName`) → **Configuration** → **Application settings**, find the matching setting name (same as the parameter name) and flip it to `false`. This is a plain app setting restart, no redeploy needed, and avoids having to track down six more individual pre-deletion values during step 1 when you can just read today's running settings from the new Web App instead.
+
+#### If the deployment fails with `RoleAssignmentUpdateNotPermitted`
+
+This is expected the first time you run this migration (see the warning above) and is safe to fix without restarting the whole deployment. The error message reads: *"Tenant ID, application ID, principal ID, role definition ID, and scope are not allowed to be updated."*
+
+Run [`Remove-StaleRoleAssignments.ps1`](https://github.com/pgriziotti/company-communicator-reloaded/blob/main/Deployment/Remove-StaleRoleAssignments.ps1) against both the Storage account and the Key Vault — it automatically finds role assignments whose principal no longer exists (i.e. belonged to a deleted Web App/Function App) and removes just those, leaving any still-valid assignments untouched. You don't need to know which specific GUIDs are stale — it works it out for you by checking each `principalId` against Azure AD:
+
+```powershell
+.\Remove-StaleRoleAssignments.ps1 -Scope "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Storage/storageAccounts/<storageAccountName>"
+.\Remove-StaleRoleAssignments.ps1 -Scope "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<keyVaultName>"
+```
+
+Add `-WhatIf` to preview what would be deleted without actually deleting anything. Once it's done, re-submit the same ARM deployment (or click "Redeploy" on the failed deployment in the portal) — it will recreate the 8 role assignments cleanly against the new managed identities.
 
 The deployment will recompute the storage account name to the same value, find the existing resource, and treat it as an update rather than a new resource — same for the Key Vault. You'll hit the usual first-deploy quirks described in the [Deployment guide](Deployment-guide) (transient 503 on the Kudu source-control sync for the Web App and each Function App — fix with `az webapp/functionapp deployment source config ... --manual-integration`, or run [`Force-SourceControlSync.ps1`](https://github.com/pgriziotti/company-communicator-reloaded/blob/main/Deployment/Force-SourceControlSync.ps1) against all 4 apps at once — see [Troubleshooting, item 1](Troubleshooting#1-code-deployment-failure); possible tenant policy forcing `publicNetworkAccess: Disabled` on Storage/Key Vault — needs a policy exemption plus restarting all four apps, see [Troubleshooting](Troubleshooting)).
 
