@@ -203,12 +203,15 @@ The ARM template automatically updates the Web App's own CORS allowed origins an
 
 ### 7. Repackage and update the Teams apps
 
-1. Regenerate both manifest packages (`manifest_users.json`, `manifest_authors.json`) with:
+1. Regenerate both manifest packages using [`New-TeamsManifestPackage.ps1`](Manifest-package-wizard) (faster and less error-prone than hand-editing the placeholders), with:
    - The **same external `id`** for each app — `UserAppExternalId` for the User manifest, and the Author app's own catalog ID (from step 1) for the Author manifest. This is what makes Teams treat each upload as a version update of the already-installed app, not a new app.
    - A **bumped `version`** number on both (Teams requires version to increase for catalog updates to take effect).
    - The **new `appDomain`** (Front Door hostname) in `validDomains`, `configurationUrl`, `webApplicationInfo.resource`.
+
+   > Easiest way to answer the wizard's prompts without hunting through step 1's notes again: open **Teams Admin Center → Manage apps**, search for the already-installed app (User or Author), and open its details page — the current `id`, `version`, and `appDomain`-derived fields are all visible right there, already applied to the live installation, so you can just read them off instead of re-deriving them from scratch.
 2. In Teams Admin Center → Manage apps, upload the new package as an update to the existing catalog entries (not a new app) for both Author and User apps.
-3. Because the bot's Application (client) ID didn't change, already-installed users keep their existing conversation reference — no reinstall prompt, no lost chat history.
+3. Because the bot's Application (client) ID didn't change, already-installed users keep their existing conversation reference for the **User** app — no reinstall prompt, no lost chat history.
+4. The **Author** app behaves differently: before re-uploading it, remove the old Author app from the authors' team in Teams first, then install the freshly repackaged version. Unlike the User app's proactive 1:1 conversations, the Author app is a tab/bot combo installed directly on a team, and simply re-uploading an "update" to the catalog does not refresh an already-provisioned team installation the same way.
 
 ### 8. Verification checklist
 
