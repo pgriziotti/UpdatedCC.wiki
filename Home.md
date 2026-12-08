@@ -1,4 +1,4 @@
-# Company Communicator Reloaded (Modernized Edition) — 6.0
+# Company Communicator Reloaded<br>(Modernized Edition) — 6.0
 
 ![Company Communicator Reloaded](images/company-communicator-reloaded-banner.png)
 
