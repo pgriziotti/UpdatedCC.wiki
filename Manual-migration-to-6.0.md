@@ -182,6 +182,23 @@ The ARM template automatically updates the Web App's own CORS allowed origins an
    - **If it already matches** `api://<appDomain>` (e.g. the hostname was reused, as above) — nothing to do.
    - **If it doesn't match** (a genuinely new hostname) — update it now that step 2 confirmed `requestedAccessTokenVersion=2`.
 4. Still on **Expose an API**, confirm the `access_as_user` scope and the two pre-authorized Teams client application IDs (desktop and web) under "Authorized client applications" are still present — they should be, since you didn't recreate the app registration, but it's worth a quick visual check against [the reference screenshot](Deployment-guide#3-set-up-authentication-for-microsoft-graph-azure-ad-app) in the deployment guide.
+5. Azure AD → App registrations → your Graph app → **Manifest** (a second, separate edit to the same file from step 2) → confirm the `optionalClaims` block still has the `upn` access token claim configured:
+   ```json
+   "optionalClaims": {
+       "idToken": [],
+       "accessToken": [
+           {
+               "name": "upn",
+               "source": null,
+               "essential": false,
+               "additionalProperties": []
+           }
+       ],
+       "saml2Token": []
+   },
+   ```
+   This should already be present from the original install — if it's missing, add it and save.
+6. Azure AD → App registrations → your Graph app → **API permissions** → confirm the full permission set from [Deployment guide, step 4](Deployment-guide#4-add-permissions-to-your-microsoft-graph-azure-ad-app) is still present (Delegated: `GroupMember.Read.All`, `AppCatalog.Read.All`; Application: `GroupMember.Read.All`, `User.Read.All`, `TeamsAppInstallation.ReadWriteForUser.All`) and that the **"Granted for `<tenant>`"** status still shows green for all of them. This should already be the case since the app registration itself wasn't recreated — but if admin consent was somehow revoked or a permission is missing, re-add it and click **"Grant admin consent for `<tenant>`"** again before moving on.
 
 
 ### 7. Repackage and update the Teams apps
