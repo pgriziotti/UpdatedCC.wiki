@@ -1,4 +1,4 @@
-# Company Communicator Reloaded — 6.0<br>(Modernized Edition)
+# Teams Company Communicator Reloaded — 6.0<br>Modernized Edition
 
 ![Company Communicator Reloaded](images/company-communicator-reloaded-banner.png)
 
