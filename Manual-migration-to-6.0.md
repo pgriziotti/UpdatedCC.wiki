@@ -33,6 +33,8 @@ Do this first, against the **live, still-running** old installation:
 
 - ☐ **User app external ID** (the Teams catalog `id` field) — open the original `manifest.json` that was uploaded to Teams for the User app (from the zip package, if you still have it), or read it live: `GET https://graph.microsoft.com/v1.0/appCatalogs/teamsApps?$filter=externalId eq '<guid>'` isn't how you find it going the other way — instead read the app setting `UserAppExternalId` directly from the Web App's configuration (Configuration → Application settings), or open the installed app in Teams Admin Center → Manage apps and check its details.
 - ☐ **Author/User/Graph app registration Application (client) IDs** — Azure AD → App registrations. You're keeping these, just converting to single-tenant if needed and rotating secrets (steps 2-3), so note them down for the ARM parameters.
+
+  > You only need the **Application (client) IDs** here, not the existing secret values — the secrets are rotated from scratch in step 3, so the old ones become irrelevant and don't need to be saved anywhere.
 - ☐ **`baseResourceName`, resource group name, and subscription ID** of the existing deployment — these three values together determine the storage account name; get them exactly right (case-sensitive).
 - ☐ **Any customized `parameters.json` values** that aren't template defaults — company name, support URLs, `SupportedCultures`, feature flags, custom domain option, etc. — so the new deployment matches the old one's configuration, not just its infrastructure.
 - ☐ **Current Teams app package versions** (`manifest.json` → `version` field) for both apps, so you can bump them correctly in step 7.
