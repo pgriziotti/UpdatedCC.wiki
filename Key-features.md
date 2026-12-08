@@ -7,7 +7,7 @@
   * Send as a **1:1 proactive chat** to every member of one or more Teams.
   * Send to **everyone** in the tenant who has the app installed.
   * Send to one or more **Microsoft 365 groups, Security groups or Distribution lists** (resolved via Graph transitive membership), with saved/reusable group-association presets (see [Targeting mode](Targeting-mode) for the delegated, per-channel variant of this).
-  * Send to a **list of users from an uploaded file** — despite the "CSV" name, just upload a plain text file with **one user's UPN/email per line** (not literal comma-separated columns); each line is resolved to a user via Microsoft Graph.
+  * Send to a **list of users from an uploaded file** — despite the "CSV" name, just upload a plain text file with **one user's UPN/email per line** (not literal comma-separated columns); each line is resolved to a user via Microsoft Graph. See [Known limitations](Known-limitations) for a size-cap quirk on this option.
 * **Schedule for later** or send immediately; drafts can be saved, edited, previewed "for real" in a channel, and deleted.
 * **Live delivery dashboard** — success/failure counters update roughly every 20 seconds while a send is in progress, with final status (Sent/Failed/Canceled) persisted on the message list.
 * **Detailed delivery export** — one click produces a CSV with per-recipient delivery status, **read receipts**, **button-click tracking** (which link each person clicked, and when), and **message reactions** — delivered straight to the author's own OneDrive via a Teams file-consent card, never leaving the tenant.
