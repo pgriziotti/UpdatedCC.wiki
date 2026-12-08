@@ -44,10 +44,10 @@ Instead, re-create the exact same `sourcecontrols` resource the ARM template was
 
 ```powershell
 # For the Web App:
-az webapp deployment source config --name <your-web-app-name> --resource-group <your-resource-group> --repo-url "https://github.com/pgriziotti/UpdatedCC.git" --branch main --manual-integration
+az webapp deployment source config --name <your-web-app-name> --resource-group <your-resource-group> --repo-url "https://github.com/pgriziotti/company-communicator-reloaded.git" --branch main --manual-integration
 
 # For any Function App (Prep/Send/Data) that failed the same way:
-az functionapp deployment source config --name <your-function-app-name> --resource-group <your-resource-group> --repo-url "https://github.com/pgriziotti/UpdatedCC.git" --branch main --manual-integration
+az functionapp deployment source config --name <your-function-app-name> --resource-group <your-resource-group> --repo-url "https://github.com/pgriziotti/company-communicator-reloaded.git" --branch main --manual-integration
 ```
 
 Run the matching command for each resource that showed the error. Each command triggers an immediate clone + build — this can take a few minutes, especially for the Web App (building the React client). You can check progress with:
@@ -100,7 +100,7 @@ If you encounter the following error message while deploying with the PowerShell
 ![Screenshot of ARM template deployment timeout](images/ARM-Deployment-Timeout.png)
 
 ## 6. Unable to sign-in after upgrading the Company Communicator from a version prior to v4 (legacy — predates this fork)
-> **Historical note:** this fork (`pgriziotti/UpdatedCC`) starts from the upstream community fork's v5.31 baseline, now modernized to 6.0 — it never shipped a v3/pre-v4 version, so this item cannot apply to any installation deployed from this repository. It's kept only because it was inherited from the original upstream wiki, in case it's still relevant to someone upgrading a much older, non-fork installation.
+> **Historical note:** this fork (`pgriziotti/company-communicator-reloaded`) starts from the upstream community fork's v5.31 baseline, now modernized to 6.0 — it never shipped a v3/pre-v4 version, so this item cannot apply to any installation deployed from this repository. It's kept only because it was inherited from the original upstream wiki, in case it's still relevant to someone upgrading a much older, non-fork installation.
 
 Go to the tenant where app is installed and open **Enterprise Applicationss** page [here](https://portal.azure.com/#blade/Microsoft_AAD_IAM/ActiveDirectoryMenuBlade/EnterpriseApps) and search for the app you created in Company Communicator v3.
 1. Under **Manage**, click on **Properties** and then **Delete**.
@@ -383,4 +383,4 @@ az webapp restart --name <webAppName> --resource-group <resourceGroup>
 No code change is needed and this is not a template bug — it is an expected consequence of using an in-memory (rather than distributed, e.g. Redis) token cache for a single-instance deployment. If you routinely grant Graph consent *after* already testing the app once, get in the habit of restarting the Web App afterwards to avoid hitting this.
 
 # Didn't find your problem here?
-Please report the issue [here](https://github.com/pgriziotti/UpdatedCC/issues/new)
+Please report the issue [here](https://github.com/pgriziotti/company-communicator-reloaded/issues/new)

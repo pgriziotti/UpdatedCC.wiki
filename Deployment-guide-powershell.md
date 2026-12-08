@@ -28,9 +28,9 @@ To begin, you will need:
     * If your current role does not have the permission, then you can grant yourself the built in role `User Access Administrator` or create a custom role.
     * Please follow this [link](https://docs.microsoft.com/en-us/azure/role-based-access-control/custom-roles#steps-to-create-a-custom-role) to create a custom role. Use this action `Microsoft.Authorization/roleAssignments/Write` in the custom role to assign roles in Azure RBAC.
 * A team with the users who will be sending messages with this app. (You can add and remove team members later!)
-* A copy of the Company Communicator app GitHub repo ([https://github.com/pgriziotti/UpdatedCC](https://github.com/pgriziotti/UpdatedCC))
+* A copy of the Company Communicator app GitHub repo ([https://github.com/pgriziotti/company-communicator-reloaded](https://github.com/pgriziotti/company-communicator-reloaded))
 
-> NOTE:  If you plan to use a custom domain name instead of relying on Azure Front Door, read the instructions [here](https://github.com/pgriziotti/UpdatedCC/wiki/Custom-domain-option) first.
+> NOTE:  If you plan to use a custom domain name instead of relying on Azure Front Door, read the instructions [here](https://github.com/pgriziotti/company-communicator-reloaded/wiki/Custom-domain-option) first.
 
 ---
 
@@ -40,12 +40,12 @@ To begin, you will need:
 
   Please follow below steps to deploy app template:
 
-- Download the whole solution folder from [GitHub](https://github.com/pgriziotti/UpdatedCC)
+- Download the whole solution folder from [GitHub](https://github.com/pgriziotti/company-communicator-reloaded)
 - Unzip the Content to a folder. (say companyCommunicator)
 - Open a PowerShell window in **administrator** mode and navigate to the folder where you unzipped the content.
 - Navigate to Deployment folder.
     ```  
-    cd UpdatedCC-main\Deployment
+    cd company-communicator-reloaded-main\Deployment
     ```
 
 > **Note (6.0 change):** earlier versions of this guide required installing `jq` via Chocolatey to generate the manifest packages, and the deprecated `AzureAD` PowerShell module for app-registration management. Neither is required anymore. `deploy.ps1` now generates manifests with native PowerShell JSON handling and drives app registrations with the Azure CLI (`az ad app ...`). You only need: **Azure CLI**, the **Az** PowerShell module, and the **WriteAscii** PowerShell module — the script checks for the last two and offers to install them automatically if missing.
@@ -99,7 +99,7 @@ To begin, you will need:
     - `graphAppCertName` - If certificate authentication is being used, then give the name for the new certificate of graph app Azure AD app to be created in Azure Key vault.
     
     - `customDomainOption` - How the app will be hosted on a domain that is not \*.azurewebsites.net. Azure Front Door is an easy option that the template can set up automatically, but it comes with ongoing monthly costs.
-    > **NOTE**:  If you plan to use a custom domain name instead of relying on Azure Front Door, read the instructions [here](https://github.com/pgriziotti/UpdatedCC/wiki/Custom-domain-option) first.
+    > **NOTE**:  If you plan to use a custom domain name instead of relying on Azure Front Door, read the instructions [here](https://github.com/pgriziotti/company-communicator-reloaded/wiki/Custom-domain-option) first.
     
     - `proactivelyInstallUserApp`: If proactive app installation should be enabled. Default is true. If enabled, the application will proactively install the User bot for recipients.
     - `userAppExternalId`: Default value is 148a66bb-e83d-425a-927d-09f4299a9274. This is the external Id provided in the User app manifest.
@@ -118,19 +118,19 @@ To begin, you will need:
     - `keyVaultPrepFuncRoleNameGuid`: Default value is `7a7d9f0e-6c3a-4a2a-8b3b-2e6a9c4d7b22`. This **MUST** be the same `id` per app deployment.
     - `keyVaultSendFuncRoleNameGuid`: Default value is `1c2e8b4d-9a5f-4d6e-9b1a-5f3c7e8d2a33`. This **MUST** be the same `id` per app deployment.
     - `keyVaultDataFuncRoleNameGuid`: Default value is `9e5a3c1f-2d8b-4f7a-b6c4-8a1d5e9f3b44`. This **MUST** be the same `id` per app deployment.
-    - `defaultCulture`:  By default the application uses `en-US` locale. You can choose another locale from the list [here](https://github.com/pgriziotti/UpdatedCC/wiki/Localization), if you wish to use the app in different locale.
+    - `defaultCulture`:  By default the application uses `en-US` locale. You can choose another locale from the list [here](https://github.com/pgriziotti/company-communicator-reloaded/wiki/Localization), if you wish to use the app in different locale.
     - `hostingPlanSku`: The pricing tier for the hosting plan. Defaul value: Standard. You may choose between Basic, Standard and Premium.
     - `hostingPlanSize`: The size of the hosting plan (small - 1, medium - 2, or large - 3). Default value: 2
     
         > **Note:** The default value is 2 to minimize the chances of an error during app deployment. After deployment you can choose to change the size of the hosting plan.
 
-    - `gitRepoUrl` - The URL to the GitHub repository to deploy. Default value: [https://github.com/pgriziotti/UpdatedCC.git](https://github.com/pgriziotti/UpdatedCC.git)
+    - `gitRepoUrl` - The URL to the GitHub repository to deploy. Default value: [https://github.com/pgriziotti/company-communicator-reloaded.git](https://github.com/pgriziotti/company-communicator-reloaded.git)
     - `gitBranch` - The branch of the GitHub repository to deploy. Default value: `main`
     - `appDisplayName` - The app (and bot) display name. Default value: Company Communicator.
     - `appDescription` - The app (and bot) description. Default value: Broadcast messages to multiple teams and people in one go.
-    - `appIconUrl` - The link to the icon for the app. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Manifest/color.png](https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Manifest/color.png)
+    - `appIconUrl` - The link to the icon for the app. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/company-communicator-reloaded/main/Manifest/color.png](https://raw.githubusercontent.com/pgriziotti/company-communicator-reloaded/main/Manifest/color.png)
     - `headerText` - The banner title text shown at the top of the compose tab. Default value: Company Communicator.
-    - `headerLogoUrl` - The link to the logo shown in the compose tab header. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Source/CompanyCommunicator/ClientApp/src/assets/Images/mslogo.png](https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Source/CompanyCommunicator/ClientApp/src/assets/Images/mslogo.png)
+    - `headerLogoUrl` - The link to the logo shown in the compose tab header. It must resolve to a PNG file. Default value [https://raw.githubusercontent.com/pgriziotti/company-communicator-reloaded/main/Source/CompanyCommunicator/ClientApp/src/assets/Images/mslogo.png](https://raw.githubusercontent.com/pgriziotti/company-communicator-reloaded/main/Source/CompanyCommunicator/ClientApp/src/assets/Images/mslogo.png)
 
     - `companyName` - The display name for the company.
     - `websiteUrl` - The https:// URL to you company's website. This link should take users to your company or product-specific landing page.
@@ -148,7 +148,7 @@ To begin, you will need:
 
 - Open a PowerShell window in **administrator** mode and navigate to Deployment folder
     ```  
-    cd UpdatedCC-main\Deployment
+    cd company-communicator-reloaded-main\Deployment
     ```
 - Execute the `deploy.ps1` script in the Powershell window:
     ```

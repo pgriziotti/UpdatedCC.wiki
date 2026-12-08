@@ -23,7 +23,7 @@ cd Deployment
 It's a seven-step wizard, answering a prompt at each step (press Enter to accept the shown default where one exists):
 
 1. **Source manifest** — choose:
-   * Download the current **User bot** template from GitHub (`pgriziotti/UpdatedCC`, `main` branch) — the default and recommended option, since it always uses the latest template regardless of whether you have a local clone.
+   * Download the current **User bot** template from GitHub (`pgriziotti/company-communicator-reloaded`, `main` branch) — the default and recommended option, since it always uses the latest template regardless of whether you have a local clone.
    * Download the current **Author bot** template from GitHub.
    * **Browse for a local file...** — opens a native Windows file-picker dialog, for working from your own local clone or a modified copy.
    * A different path or URL, typed in manually.

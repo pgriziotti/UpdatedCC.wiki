@@ -32,7 +32,7 @@ To begin, you will need:
     * If your current role does not have the permission, then you can grant yourself the built in role `User Access Administrator` or create a custom role.
     * Please follow this [link](https://docs.microsoft.com/en-us/azure/role-based-access-control/custom-roles#steps-to-create-a-custom-role) to create a custom role. Use this action `Microsoft.Authorization/roleAssignments/Write` in the custom role to assign roles in Azure RBAC.
 * A team with the users who will be sending messages with this app. (You can add or remove team members later!)
-* A copy of the Company Communicator app GitHub repo (https://github.com/pgriziotti/UpdatedCC)
+* A copy of the Company Communicator app GitHub repo (https://github.com/pgriziotti/company-communicator-reloaded)
 
 > **NOTE:** If you plan to use a custom domain name instead of relying on Azure Front Door, read the instructions [here](Custom-domain-option) first.
 
@@ -94,7 +94,7 @@ Register three Azure AD application in your tenant's directory: one for author b
 ## 2. Deploy to your Azure subscription
 1. Click on the **Deploy to Azure** button below.
    
-   [![Deploy to Azure](https://raw.githubusercontent.com/pgriziotti/UpdatedCC/main/Wiki/images/deploybutton.png)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fpgriziotti%2FUpdatedCC%2Fmain%2FDeployment%2Fazuredeploy.json)
+   [![Deploy to Azure](https://raw.githubusercontent.com/wiki/pgriziotti/company-communicator-reloaded/images/deploybutton.png)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fpgriziotti%2Fcompany-communicator-reloaded%2Fmain%2FDeployment%2Fazuredeploy.json)
 
 1. When prompted, log in to your Azure subscription.
 

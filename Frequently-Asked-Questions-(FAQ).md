@@ -18,7 +18,7 @@ No, by default the bot only sends messages and does not respond with a message. 
 Please follow this [link](https://docs.github.com/en/github/creating-cloning-and-archiving-repositories/cloning-a-repository) for detailed instructions on cloning GitHub repository to create a local copy on your computer and sync between the two locations.
 
 ### 5. I'm using v4.1 Company Communicator. When I resync the Company Communicator, can I set up the v4.1 branch instead of main or v4.1.x?
-**Not applicable to this fork.** `pgriziotti/UpdatedCC` only has a `main` branch (plus in-progress feature branches) — there are no version-specific branches like `v4.x`/`4.1.5`. `Deployment/parameters.json`'s `gitBranch` parameter should stay set to `main`.
+**Not applicable to this fork.** `pgriziotti/company-communicator-reloaded` only has a `main` branch (plus in-progress feature branches) — there are no version-specific branches like `v4.x`/`4.1.5`. `Deployment/parameters.json`'s `gitBranch` parameter should stay set to `main`.
 
 ### 6. Can I change the app service plan without any issues? 
 Yes, the app service plan can be changed to S1 without going for re-deployment. The recommended instance is S2 for better performance, however the app will work for S1 as well, provided the messages sent to limited users. 

@@ -8,7 +8,7 @@ As of 6.0, every Azure AD app registration this app uses (Author bot, User bot, 
 
 ## Why this changed
 
-This was discovered the hard way, during the 6.0 infrastructure modernization: a deployment attempt using the original template's default (no `msaAppType` specified, which Azure Bot Service used to interpret as legacy "Multitenant") was rejected outright by the Bot Service resource provider. The fix — setting `msaAppType: SingleTenant` and `msaAppTenantId` to the tenant the app registrations live in — is now baked into every actively-maintained deployment template in this fork (see [Deployment folder file guide](https://github.com/pgriziotti/UpdatedCC/blob/main/Deployment/README.md) for exactly which files).
+This was discovered the hard way, during the 6.0 infrastructure modernization: a deployment attempt using the original template's default (no `msaAppType` specified, which Azure Bot Service used to interpret as legacy "Multitenant") was rejected outright by the Bot Service resource provider. The fix — setting `msaAppType: SingleTenant` and `msaAppTenantId` to the tenant the app registrations live in — is now baked into every actively-maintained deployment template in this fork (see [Deployment folder file guide](https://github.com/pgriziotti/company-communicator-reloaded/blob/main/Deployment/README.md) for exactly which files).
 
 ## What breaks if you ignore this
 
@@ -38,7 +38,7 @@ Before running any deployment or upgrade against this version:
 
 1. ☐ Confirm `subscriptionTenantId` (the tenant your Azure subscription is in) and `tenantId` (the tenant you're installing the Teams app into) in `parameters.json` — are they the same tenant? If not, see Case 2 above.
 2. ☐ If you have existing app registrations (upgrading an older install), check their "Supported account types" in Azure AD → App registrations → Authentication. If any show "Accounts in any organizational directory" (multitenant), see Case 1 above and fix them **before** deploying.
-3. ☐ Confirm you're deploying one of the single-tenant-correct templates — see the [Deployment folder file guide](https://github.com/pgriziotti/UpdatedCC/blob/main/Deployment/README.md). Never deploy `azuredeploy.legacy.json` or the `GCC/` templates as-is.
+3. ☐ Confirm you're deploying one of the single-tenant-correct templates — see the [Deployment folder file guide](https://github.com/pgriziotti/company-communicator-reloaded/blob/main/Deployment/README.md). Never deploy `azuredeploy.legacy.json` or the `GCC/` templates as-is.
 4. ☐ If deployment fails with `AADSTS700016` after following this checklist, double-check that `tenantId` in your parameters exactly matches the tenant your app registrations are actually in — this is the signature symptom of a single-tenant/multitenant or tenant-ID mismatch.
 
 ## See also
