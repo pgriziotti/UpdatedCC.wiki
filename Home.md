@@ -20,6 +20,7 @@ The original template (and the community fork it is based on) was built on **.NE
 * [Key features](Key-features)
 * [What changed in 6.0](What-changed-in-6.0)
 * [New features in 6.0](New-features-in-6.0)
+* [Targeting mode (multi-channel delegated sending)](Targeting-mode)
 * [Single-tenant requirement (breaking change)](Single-tenant-requirement)
 * [Configuration reference](Configuration-reference)
 * [Upgrading from an older version](Upgrade-path)

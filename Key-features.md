@@ -6,7 +6,7 @@
   * Post to the **general channel** of one or more Teams.
   * Send as a **1:1 proactive chat** to every member of one or more Teams.
   * Send to **everyone** in the tenant who has the app installed.
-  * Send to one or more **Microsoft 365 groups, Security groups or Distribution lists** (resolved via Graph transitive membership), with saved/reusable group-association presets.
+  * Send to one or more **Microsoft 365 groups, Security groups or Distribution lists** (resolved via Graph transitive membership), with saved/reusable group-association presets (see [Targeting mode](Targeting-mode) for the delegated, per-channel variant of this).
 * **Schedule for later** or send immediately; drafts can be saved, edited, previewed "for real" in a channel, and deleted.
 * **Live delivery dashboard** — success/failure counters update roughly every 20 seconds while a send is in progress, with final status (Sent/Failed/Canceled) persisted on the message list.
 * **Detailed delivery export** — one click produces a CSV with per-recipient delivery status, **read receipts**, **button-click tracking** (which link each person clicked, and when), and **message reactions** — delivered straight to the author's own OneDrive via a Teams file-consent card, never leaving the tenant.
@@ -19,6 +19,7 @@
 ## For IT / the tenant
 * **Entirely self-hosted in your own Azure subscription** — no data, message content, or telemetry ever leaves your tenant's resource group.
 * **Two separate bot registrations** (Author / User) so Teams admin app-setup policies can be scoped independently — e.g. restrict who can author messages while making the recipient experience available org-wide.
+* **Targeting mode** — optionally share one deployment across multiple Teams channels, each restricted by a designated set of master admins to its own pre-approved target groups. See [Targeting mode](Targeting-mode).
 * **Selective feature flags (new in 6.0)** — independently disable any of the four audience-targeting modes or the delivery-report export, per deployment, via a simple App Setting (`true` by default on every option, so nothing changes unless you turn something off). Enforced both in the UI and server-side. See [New features in 6.0](New-features-in-6.0).
 * **Manifest package wizard (new in 6.0)** — an interactive PowerShell wizard (`New-TeamsManifestPackage.ps1`) regenerates a ready-to-upload Teams app package on its own, for re-branding, version bumps, or multi-brand deployments, without re-running the full infrastructure deployment. See [Manifest package wizard](Manifest-package-wizard).
 * **One-command deploy/upgrade** via `deploy.ps1` (ARM/Bicep + PowerShell), including an explicit **in-place upgrade mode** that reuses existing app registrations and just rotates secrets, so upgrading does not mean re-provisioning your tenant from scratch.

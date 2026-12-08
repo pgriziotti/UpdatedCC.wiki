@@ -49,8 +49,8 @@ This page documents every App Service **Application Setting** (environment varia
 | `ProactivelyInstallUserApp` | bool | `true` | If `true`, the Prep Function automatically installs the User app for any recipient who doesn't already have it, using the Graph `teamsAppInstallation` API. |
 | `UserAppExternalId` | string | `148a66bb-e83d-425a-927d-09f4299a9274` | Must exactly match the `id` field in the User app's Teams manifest — used to look up the app in the tenant's catalog for proactive installation. |
 | `MaxNumberOfTeams` | int | `20` | Maximum number of Teams/Rosters/Groups an author can select as recipients for a single notification. |
-| `TargetingEnabled` | string (`"true"`/`"false"`) | `false` | Enables "targeting mode": restricts non-master authors to only send to a pre-authorized list of groups (see `MasterAdminUpns`). |
-| `MasterAdminUpns` | string | — | Semicolon-delimited list of UPNs treated as "master admins" who bypass targeting-mode group restrictions. |
+| `TargetingEnabled` | string (`"true"`/`"false"`) | `false` | Enables "targeting mode": restricts non-master authors to only send to a pre-authorized list of groups (see `MasterAdminUpns`). See [Targeting mode](Targeting-mode) for the full behavior. |
+| `MasterAdminUpns` | string | — (required, no default) | Semicolon-delimited list of UPNs treated as "master admins" who bypass targeting-mode group restrictions. See [Targeting mode](Targeting-mode). |
 
 ## Images & tracking
 
